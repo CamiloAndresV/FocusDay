@@ -8,6 +8,8 @@
   <title>FocusDay</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
+  <style>@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+</style>
 </head>
 
 <body class="d-flex flex-column min-vh-100">
@@ -50,7 +52,7 @@
           <button type="button" class="btn btn-dark fw-bold" data-bs-toggle="modal" data-bs-target="#modalFormularioTarea" id="btnAbrirNuevaTarea">
             Nueva Tarea
           </button>
-          <time class="digital-clock h2 fw-bold m-0" id="clock">12:30 PM</time>
+          <time class="digital-clock h2 fw-bold m-0" id="clock" aria-label="Hora local actual">--:--:--</time>
         </section>
         
         <!-- Barra de búsqueda y filtros -->
@@ -217,8 +219,17 @@
       <aside class="col-12 col-lg-3 border-start border-2 border-dark text-center py-3">
 
         <!-- Widget Reproductor -->
-        <section class="widget-reproductor mb-3 border-bottom border-1 border-dark pb-3">
-          <h2 class="h6 fw-bold">Reproductor</h2>
+        <section class="widget-reproductor mb-3 border-bottom border-1 border-dark pb-3" aria-labelledby="radioPlayerHeading">
+          <h2 class="h5 fw-bold" id="radioPlayerHeading">Reproductor</h2>
+          <img class="radio-track-image mb-1" id="radioTrackImage" src="./img/focus.jpg" alt="Carátula de GozarteRDP" loading="lazy" decoding="async">
+          <p class="radio-track-title mb-1" id="radioTrackTitle">GozarteRDP</p>
+          <p class="radio-track-artist small text-muted mb-2" id="radioTrackArtist">Pulsa reproducir para escuchar</p>
+          <div class="radio-player-controls d-flex justify-content-center gap-2">
+            <button type="button" class="btn btn-dark btn-sm" id="radioPlayPause" aria-label="Reproducir radio">Reproducir</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="radioMute" aria-label="Silenciar radio" aria-pressed="false">Silenciar</button>
+          </div>
+          <p class="radio-player-status small text-muted mt-2 mb-0" id="radioStatus" role="status" aria-live="polite">En pausa</p>
+          <audio id="radioAudio" preload="none"></audio>
         </section>
         
         <!-- Widget Calendario -->

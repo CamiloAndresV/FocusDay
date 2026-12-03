@@ -31,6 +31,160 @@ function validFormFieldInput(data) {
   return true;
 }
 
+function inicializarReproductorRadio() {
+  const audio = document.querySelector('#radioAudio');
+  const botonReproducir = document.querySelector('#radioPlayPause');
+  const botonSilenciar = document.querySelector('#radioMute');
+  const tituloCancion = document.querySelector('#radioTrackTitle');
+  const artistaCancion = document.querySelector('#radioTrackArtist');
+  const imagenCancion = document.querySelector('#radioTrackImage');
+  const estadoRadio = document.querySelector('#radioStatus');
+
+  if (!audio || !botonReproducir || !botonSilenciar || !tituloCancion || !artistaCancion || !estadoRadio || !imagenCancion) {
+    return;
+  }
+
+  const urlStream = 'https://panel.gozarterdp.com/listen/gozarte_radio/radio.mp3';
+  const urlNowPlaying = 'https://panel.gozarterdp.com/api/nowplaying/gozarte_radio';
+  const imagenPredeterminada = imagenCancion.src;
+  let reproduciendo = false;
+  let conectando = false;
+  let intentoReproduccion = 0;
+  let temporizadorMetadatos = null;
+  let consultaMetadatos = null;
+
+  imagenCancion.addEventListener('error', function () {
+    if (imagenCancion.src !== imagenPredeterminada) {
+      imagenCancion.src = imagenPredeterminada;
+    }
+  });
+
+  function detenerActualizaciones() {
+    if (temporizadorMetadatos !== null) {
+      window.clearInterval(temporizadorMetadatos);
+      temporizadorMetadatos = null;
+    }
+
+    if (consultaMetadatos) {
+      consultaMetadatos.abort();
+      consultaMetadatos = null;
+    }
+  }
+
+  async function actualizarCancion() {
+    if (!reproduciendo || consultaMetadatos) return;
+
+    const controller = new AbortController();
+    consultaMetadatos = controller;
+
+    try {
+      const response = await fetch(urlNowPlaying, {
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (!reproduciendo || controller.signal.aborted) return;
+
+      const song = data.now_playing?.song;
+      if (!data.is_online || !song) {
+        tituloCancion.textContent = 'Emisora fuera de línea';
+        artistaCancion.textContent = 'No hay información de reproducción disponible';
+        imagenCancion.alt = 'Emisora fuera de línea';
+        imagenCancion.src = imagenPredeterminada;
+        estadoRadio.textContent = 'La emisora no está transmitiendo.';
+        return;
+      }
+
+      tituloCancion.textContent = song.title || song.text || 'Canción desconocida';
+      artistaCancion.textContent = song.artist || data.station?.name || 'GozarteRDP';
+      imagenCancion.alt = `Carátula de ${song.title || 'la canción actual'}`;
+      imagenCancion.src = song.art || data.station?.art || imagenPredeterminada;
+      estadoRadio.textContent = 'Radio activa; información de la canción actualizada.';
+    } catch (error) {
+      if (controller.signal.aborted || error.name === 'AbortError') return;
+
+      console.error('No se pudo consultar la canción actual de GozaRterDP:', error);
+      if (reproduciendo) {
+        estadoRadio.textContent = 'Radio activa; no se pudo actualizar la información de la canción.';
+      }
+    } finally {
+      if (consultaMetadatos === controller) {
+        consultaMetadatos = null;
+      }
+    }
+  }
+
+  function pausarRadio() {
+    intentoReproduccion++;
+    conectando = false;
+    reproduciendo = false;
+    detenerActualizaciones();
+
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+
+    botonReproducir.textContent = 'Reproducir';
+    botonReproducir.setAttribute('aria-label', 'Reproducir radio');
+    estadoRadio.textContent = 'Radio en pausa; pista de audio y consultas detenidas.';
+  }
+
+  async function reproducirRadio() {
+    if (conectando || reproduciendo) {
+      pausarRadio();
+      return;
+    }
+
+    const intentoActual = ++intentoReproduccion;
+    conectando = true;
+    botonReproducir.textContent = 'Cancelar';
+    botonReproducir.setAttribute('aria-label', 'Cancelar conexión');
+    estadoRadio.textContent = 'Conectando con la emisora...';
+
+    try {
+      audio.src = urlStream;
+      await audio.play();
+      if (intentoActual !== intentoReproduccion) return;
+
+      conectando = false;
+      reproduciendo = true;
+      botonReproducir.textContent = 'Pausar';
+      botonReproducir.setAttribute('aria-label', 'Pausar radio');
+      estadoRadio.textContent = 'Radio reproduciéndose.';
+
+      void actualizarCancion();
+      temporizadorMetadatos = window.setInterval(() => {
+        void actualizarCancion();
+      }, 20000);
+    } catch (error) {
+      if (intentoActual !== intentoReproduccion) return;
+
+      conectando = false;
+      reproduciendo = false;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      botonReproducir.textContent = 'Reproducir';
+      botonReproducir.setAttribute('aria-label', 'Reproducir radio');
+      estadoRadio.textContent = 'No se pudo iniciar la radio. Inténtalo de nuevo.';
+      console.error('No se pudo iniciar la radio de GozaRterDP:', error);
+    }
+  }
+
+  botonReproducir.addEventListener('click', reproducirRadio);
+  botonSilenciar.addEventListener('click', function () {
+    audio.muted = !audio.muted;
+    botonSilenciar.textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
+    botonSilenciar.setAttribute('aria-label', audio.muted ? 'Activar sonido de la radio' : 'Silenciar radio');
+    botonSilenciar.setAttribute('aria-pressed', String(audio.muted));
+  });
+}
+
 function pintarTarea(data) {
   const { id, titulo, estado, descripcion, fecha, prioridad } = data;
   const contenedorTareas = document.querySelector('#contenedorTareas');
@@ -150,6 +304,27 @@ document.addEventListener('DOMContentLoaded', function () {
   const btnEntendido = document.querySelector('#btnEntendido');
   const inputFechaFin = document.querySelector('#fechafin');
   const contenedorTareas = document.querySelector('#contenedorTareas');
+  const reloj = document.querySelector('#clock');
+
+  if (reloj) {
+    const formatoHora = new Intl.DateTimeFormat('es-CO', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+
+    const actualizarReloj = () => {
+      const ahora = new Date();
+      reloj.textContent = formatoHora.format(ahora);
+      reloj.dateTime = ahora.toISOString();
+    };
+
+    actualizarReloj();
+    window.setInterval(actualizarReloj, 1000);
+  }
+
+  inicializarReproductorRadio();
 
   // Cargar tareas o migrar las iniciales del HTML la primera vez
   taskManager.load();
