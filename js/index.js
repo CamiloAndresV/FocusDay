@@ -55,8 +55,8 @@ function pintarTarea(data) {
   <article class="card h-100 p-3 border-2 border-dark task-card">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <span class="badge bg-${bgEstado} text-white border badge-estado" title="Clic para cambiar estado">${estadoTexto}</span>
-      <div class="form-check form-switch" onclick="event.stopPropagation();">
-        <input class="form-check-input switch-tarea-estado" type="checkbox" role="switch" ${esCompletada ? 'checked' : ''} title="Marcar como completada">
+      <div class="form-check form-switch">
+        <input class="form-check-input switch-tarea-estado done-button" type="checkbox" role="switch" ${esCompletada ? 'checked' : ''} title="Marcar como completada">
       </div>
     </div>
 
@@ -67,7 +67,7 @@ function pintarTarea(data) {
     </div>
     <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
       <span class="badge bg-${bgPrioridad} text-white">${prioridadTexto}</span>
-      <button type="button" class="btn text-danger p-0 border-0" title="Editar tarea" onclick="event.stopPropagation();">Editar</button>
+      <button type="button" class="btn text-danger p-0 border-0 edit-button" title="Editar tarea">Editar</button>
       <button type="button" class="btn text-danger p-0 border-0 delete-button" title="Eliminar tarea">Eliminar</button>
     </div>
   </article>
@@ -205,9 +205,14 @@ document.addEventListener('DOMContentLoaded', function () {
   function solicitarConfirmacionEliminar(taskId) {
     tareaIdAEliminar = taskId;
     if (modalConfirmarEliminar) {
-      const instanceConfirmar = bootstrap.Modal.getInstance(modalConfirmarEliminar) || new bootstrap.Modal(modalConfirmarEliminar);
-      instanceConfirmar.show();
+      bootstrap.Modal.getOrCreateInstance(modalConfirmarEliminar).show();
     }
+  }
+
+  if (modalConfirmarEliminar) {
+    modalConfirmarEliminar.addEventListener('hidden.bs.modal', function () {
+      tareaIdAEliminar = null; // Resetear el ID si se cierra la modal sin confirmar
+    })
   }
 
   // Botón Eliminar dentro de la Modal de Detalle
@@ -216,9 +221,15 @@ document.addEventListener('DOMContentLoaded', function () {
       const taskId = Number(modalDetalleTarea.dataset.taskId);
       if (taskId) {
         // Cerramos la modal de detalle y abrimos la de confirmación
-        const instanceDetalle = bootstrap.Modal.getInstance(modalDetalleTarea);
-        if (instanceDetalle) instanceDetalle.hide();
-        solicitarConfirmacionEliminar(taskId);
+        // const instanceDetalle = bootstrap.Modal.getInstance(modalDetalleTarea);
+        // if (instanceDetalle) instanceDetalle.hide();
+        // solicitarConfirmacionEliminar(taskId);
+
+        modalDetalleTarea.addEventListener('hidden.bs.modal', function () {
+          solicitarConfirmacionEliminar(taskId);
+        }, { once: true });
+
+        bootstrap.Modal.getOrCreateInstance(modalDetalleTarea).hide();
       }
     });
   }
@@ -236,47 +247,42 @@ document.addEventListener('DOMContentLoaded', function () {
       if (instanceConfirmar) instanceConfirmar.hide();
     });
   }
-
-  // Delegación de eventos en #contenedorTareas
+  
+  // marcar como completada
   if (contenedorTareas) {
-    contenedorTareas.addEventListener('change', function (event) {
-      if (event.target.classList.contains('form-check-input') || event.target.classList.contains('switch-tarea-estado')) {
-        const colElemento = event.target.closest('.col');
-        if (colElemento) {
-          actualizarEstadoTarea(colElemento, event.target.checked);
-
-          if (colElemento.dataset.taskId) {
-            const taskId = Number(colElemento.dataset.taskId);
-            const tareaObj = taskManager.tasks.find(t => t.id === taskId);
-            if (tareaObj) {
-              tareaObj.estado = event.target.checked ? 'Completada' : 'Pendiente';
-              taskManager.save();
-            }
-          }
+  contenedorTareas.addEventListener('click', function (event) {
+    if (event.target.classList.contains('done-button')) {
+      const parentTask = event.target.closest('.col')
+      if (parentTask && parentTask.dataset.taskId) {
+        const taskId = Number(parentTask.dataset.taskId)
+        const task = taskManager.getTaskById(taskId)
+        if (task) {
+          task.estado = event.target.checked ? 'Completada' : 'Pendiente'
+          taskManager.save()
+          taskManager.render()
         }
       }
-    });
+      return
+    }
 
-    contenedorTareas.addEventListener('click', function (event) {
-      // Clic en botón Eliminar de la tarjeta
-      if (event.target.classList.contains('delete-button')) {
-        const pTask = event.target.closest('.col');
-        if (pTask && pTask.dataset.taskId) {
-          solicitarConfirmacionEliminar(Number(pTask.dataset.taskId));
-        }
-        return;
+    // Clic en botón Eliminar de la tarjeta
+    if (event.target.classList.contains('delete-button')) {
+      const pTask = event.target.closest('.col');
+      if (pTask && pTask.dataset.taskId) {
+        solicitarConfirmacionEliminar(Number(pTask.dataset.taskId));
       }
+      return;
+    }
 
-      // Clic para abrir modal de detalles
-      const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
-      if (zonaDetalles) {
-        const colElemento = zonaDetalles.closest('.col');
-        if (colElemento) {
-          cargarDetalleModal(colElemento);
-        }
+    // Clic para abrir modal de detalles
+    const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
+    if (zonaDetalles) {
+      const colElemento = zonaDetalles.closest('.col');
+      if (colElemento) {
+        cargarDetalleModal(colElemento);
       }
-    });
-  }
+    }
+  });
 
   // Evento submit del formulario
   if (formNuevaTarea) {
@@ -319,4 +325,5 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
+}
 });
