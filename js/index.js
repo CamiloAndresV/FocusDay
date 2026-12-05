@@ -31,6 +31,7 @@ function validFormFieldInput(data) {
   return true;
 }
 
+// #region radio
 function inicializarReproductorRadio() {
   const audio = document.querySelector('#radioAudio');
   const botonReproducir = document.querySelector('#radioPlayPause');
@@ -184,6 +185,7 @@ function inicializarReproductorRadio() {
     botonSilenciar.setAttribute('aria-pressed', String(audio.muted));
   });
 }
+// #endregion
 
 function pintarTarea(data) {
   const { id, titulo, estado, descripcion, fecha, prioridad } = data;

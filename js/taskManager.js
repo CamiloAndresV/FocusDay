@@ -43,8 +43,10 @@ class TaskManager {
     }
 
     save() {
-        localStorage.setItem("tasks", JSON.stringify(this.tasks))
-        localStorage.setItem("currentId", String(this.currentId))
+        const tasksJson = JSON.stringify(this.tasks)
+        localStorage.setItem("tasks", tasksJson)
+        const currentId = String(this.currentId)
+        localStorage.setItem("currentId", currentId)
     }
 
     load() {
