@@ -356,15 +356,12 @@
     </div>
   </div>
 
-  <!-- Modal de confirmación de éxito -->
-  <div class="modal fade" id="modalExito" tabindex="-1" aria-labelledby="modalExitoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content text-center p-3">
-        <div class="modal-body">
-          <h5 class="fw-bold mb-2" id="modalExitoLabel">¡Tarea Guardada!</h5>
-          <p class="text-muted small mb-3">Los datos se han registrado correctamente.</p>
-          <button type="button" class="btn btn-success w-100 fw-bold" data-bs-dismiss="modal" id="btnEntendido">Entendido</button>
-        </div>
+  <!-- Toast de confirmación de creación de tarea -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toastExito" role="status" aria-atomic="true" data-bs-delay="5000">
+      <div class="d-flex align-items-center">
+        <div class="toast-body fw-bold">¡La tarea se creó correctamente!</div>
+        <!-- <button type="button" class="btn-close me-3" data-bs-dismiss="toast" aria-label="Cerrar"></button> -->
       </div>
     </div>
   </div>

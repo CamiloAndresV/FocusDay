@@ -298,12 +298,11 @@ document.addEventListener('DOMContentLoaded', function () {
   const alertError = document.querySelector('#alertError');
   const modalFormulario = document.querySelector('#modalFormularioTarea');
   const modalDetalleTarea = document.querySelector('#modalDetalleTarea');
-  const modalExito = document.querySelector('#modalExito');
+  const toastExito = document.querySelector('#toastExito');
   const modalConfirmarEliminar = document.querySelector('#modalConfirmarEliminar');
   const btnConfirmarEliminar = document.querySelector('#btnConfirmarEliminar');
   const btnEliminarTareaModal = document.querySelector('#btnEliminarTareaModal');
   const btnCancelar = document.querySelector('#btnCancelar');
-  const btnEntendido = document.querySelector('#btnEntendido');
   const inputFechaFin = document.querySelector('#fechafin');
   const contenedorTareas = document.querySelector('#contenedorTareas');
   const reloj = document.querySelector('#clock');
@@ -346,12 +345,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   taskManager.render();
-
-  if (btnEntendido) {
-    btnEntendido.addEventListener('click', function () {
-      this.blur(); // Quita el foco del botón antes de que la modal se oculte
-    });
-  }
 
   // Fecha mínima de hoy en el formulario
   const hoy = new Date();
@@ -492,13 +485,14 @@ document.addEventListener('DOMContentLoaded', function () {
         taskManager.save();
         taskManager.render();
         formNuevaTarea.reset();
+        document.querySelector('#tituloTarea').focus();
 
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
+        if (toastExito) {
+          bootstrap.Toast.getOrCreateInstance(toastExito, {
+            autohide: true,
+            delay: 4000
+          }).show();
         }
-
-        const instanceModalExito = new bootstrap.Modal(modalExito);
-        instanceModalExito.show();
       }
     });
   }

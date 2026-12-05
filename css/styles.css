@@ -290,6 +290,27 @@ footer.bg-light {
   color: var(--color-espresso);
 }
 
+.toast {
+  background-color: var(--color-parchment);
+  border: 1px solid var(--color-antique-gold);
+  border-left: 4px solid var(--color-olive-green);
+  border-radius: 0.65rem;
+  box-shadow: 0 0.5rem 1rem rgb(55 48 42 / 14%);
+  color: var(--color-olive-green);
+}
+
+.toast .toast-body {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.toast .toast-body::before {
+  content: "✓";
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 .modal-header,
 .modal-footer {
   border-color: var(--color-secondary-parchment);
