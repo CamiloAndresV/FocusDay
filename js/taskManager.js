@@ -31,9 +31,22 @@ class TaskManager {
         this.tasks = newTasks
     }
 
+    getTaskById(taskId) {
+        let foundTask
+        for (let task of this.tasks) {
+            if (task.id === taskId) {
+                foundTask = task
+                break
+            }
+        }
+        return foundTask
+    }
+
     save() {
-        localStorage.setItem("tasks", JSON.stringify(this.tasks))
-        localStorage.setItem("currentId", String(this.currentId))
+        const tasksJson = JSON.stringify(this.tasks)
+        localStorage.setItem("tasks", tasksJson)
+        const currentId = String(this.currentId)
+        localStorage.setItem("currentId", currentId)
     }
 
     load() {
@@ -46,7 +59,6 @@ class TaskManager {
         if (savedId) {
             this.currentId = Number(savedId)
         }
-
     }
 
     render() {
@@ -55,7 +67,6 @@ class TaskManager {
         if (!contenedorTareas) {
             return
         }
-
         contenedorTareas.innerHTML = ''
         for(let task of this.tasks) {
             pintarTarea(task)

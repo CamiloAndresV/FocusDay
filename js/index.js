@@ -31,6 +31,162 @@ function validFormFieldInput(data) {
   return true;
 }
 
+// #region radio
+function inicializarReproductorRadio() {
+  const audio = document.querySelector('#radioAudio');
+  const botonReproducir = document.querySelector('#radioPlayPause');
+  const botonSilenciar = document.querySelector('#radioMute');
+  const tituloCancion = document.querySelector('#radioTrackTitle');
+  const artistaCancion = document.querySelector('#radioTrackArtist');
+  const imagenCancion = document.querySelector('#radioTrackImage');
+  const estadoRadio = document.querySelector('#radioStatus');
+
+  if (!audio || !botonReproducir || !botonSilenciar || !tituloCancion || !artistaCancion || !estadoRadio || !imagenCancion) {
+    return;
+  }
+
+  const urlStream = 'https://panel.gozarterdp.com/listen/gozarte_radio/radio.mp3';
+  const urlNowPlaying = 'https://panel.gozarterdp.com/api/nowplaying/gozarte_radio';
+  const imagenPredeterminada = imagenCancion.src;
+  let reproduciendo = false;
+  let conectando = false;
+  let intentoReproduccion = 0;
+  let temporizadorMetadatos = null;
+  let consultaMetadatos = null;
+
+  imagenCancion.addEventListener('error', function () {
+    if (imagenCancion.src !== imagenPredeterminada) {
+      imagenCancion.src = imagenPredeterminada;
+    }
+  });
+
+  function detenerActualizaciones() {
+    if (temporizadorMetadatos !== null) {
+      window.clearInterval(temporizadorMetadatos);
+      temporizadorMetadatos = null;
+    }
+
+    if (consultaMetadatos) {
+      consultaMetadatos.abort();
+      consultaMetadatos = null;
+    }
+  }
+
+  async function actualizarCancion() {
+    if (!reproduciendo || consultaMetadatos) return;
+
+    const controller = new AbortController();
+    consultaMetadatos = controller;
+
+    try {
+      const response = await fetch(urlNowPlaying, {
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (!reproduciendo || controller.signal.aborted) return;
+
+      const song = data.now_playing?.song;
+      if (!data.is_online || !song) {
+        tituloCancion.textContent = 'Emisora fuera de línea';
+        artistaCancion.textContent = 'No hay información de reproducción disponible';
+        imagenCancion.alt = 'Emisora fuera de línea';
+        imagenCancion.src = imagenPredeterminada;
+        estadoRadio.textContent = 'La emisora no está transmitiendo.';
+        return;
+      }
+
+      tituloCancion.textContent = song.title || song.text || 'Canción desconocida';
+      artistaCancion.textContent = song.artist || data.station?.name || 'GozarteRDP';
+      imagenCancion.alt = `Carátula de ${song.title || 'la canción actual'}`;
+      imagenCancion.src = song.art || data.station?.art || imagenPredeterminada;
+      estadoRadio.textContent = 'Radio activa; información de la canción actualizada.';
+    } catch (error) {
+      if (controller.signal.aborted || error.name === 'AbortError') return;
+
+      console.error('No se pudo consultar la canción actual de GozaRterDP:', error);
+      if (reproduciendo) {
+        estadoRadio.textContent = 'Radio activa; no se pudo actualizar la información de la canción.';
+      }
+    } finally {
+      if (consultaMetadatos === controller) {
+        consultaMetadatos = null;
+      }
+    }
+  }
+
+  function pausarRadio() {
+    intentoReproduccion++;
+    conectando = false;
+    reproduciendo = false;
+    detenerActualizaciones();
+
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+
+    botonReproducir.textContent = 'Reproducir';
+    botonReproducir.setAttribute('aria-label', 'Reproducir radio');
+    estadoRadio.textContent = 'Radio en pausa; pista de audio y consultas detenidas.';
+  }
+
+  async function reproducirRadio() {
+    if (conectando || reproduciendo) {
+      pausarRadio();
+      return;
+    }
+
+    const intentoActual = ++intentoReproduccion;
+    conectando = true;
+    botonReproducir.textContent = 'Cancelar';
+    botonReproducir.setAttribute('aria-label', 'Cancelar conexión');
+    estadoRadio.textContent = 'Conectando con la emisora...';
+
+    try {
+      audio.src = urlStream;
+      await audio.play();
+      if (intentoActual !== intentoReproduccion) return;
+
+      conectando = false;
+      reproduciendo = true;
+      botonReproducir.textContent = 'Pausar';
+      botonReproducir.setAttribute('aria-label', 'Pausar radio');
+      estadoRadio.textContent = 'Radio reproduciéndose.';
+
+      void actualizarCancion();
+      temporizadorMetadatos = window.setInterval(() => {
+        void actualizarCancion();
+      }, 20000);
+    } catch (error) {
+      if (intentoActual !== intentoReproduccion) return;
+
+      conectando = false;
+      reproduciendo = false;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      botonReproducir.textContent = 'Reproducir';
+      botonReproducir.setAttribute('aria-label', 'Reproducir radio');
+      estadoRadio.textContent = 'No se pudo iniciar la radio. Inténtalo de nuevo.';
+      console.error('No se pudo iniciar la radio de GozaRterDP:', error);
+    }
+  }
+
+  botonReproducir.addEventListener('click', reproducirRadio);
+  botonSilenciar.addEventListener('click', function () {
+    audio.muted = !audio.muted;
+    botonSilenciar.textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
+    botonSilenciar.setAttribute('aria-label', audio.muted ? 'Activar sonido de la radio' : 'Silenciar radio');
+    botonSilenciar.setAttribute('aria-pressed', String(audio.muted));
+  });
+}
+// #endregion
+
 function pintarTarea(data) {
   const { id, titulo, estado, descripcion, fecha, prioridad } = data;
   const contenedorTareas = document.querySelector('#contenedorTareas');
@@ -55,8 +211,8 @@ function pintarTarea(data) {
   <article class="card h-100 p-3 border-2 border-dark task-card">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <span class="badge bg-${bgEstado} text-white border badge-estado" title="Clic para cambiar estado">${estadoTexto}</span>
-      <div class="form-check form-switch" onclick="event.stopPropagation();">
-        <input class="form-check-input switch-tarea-estado" type="checkbox" role="switch" ${esCompletada ? 'checked' : ''} title="Marcar como completada">
+      <div class="form-check form-switch">
+        <input class="form-check-input switch-tarea-estado done-button" type="checkbox" role="switch" ${esCompletada ? 'checked' : ''} title="Marcar como completada">
       </div>
     </div>
 
@@ -67,7 +223,7 @@ function pintarTarea(data) {
     </div>
     <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
       <span class="badge bg-${bgPrioridad} text-white">${prioridadTexto}</span>
-      <button type="button" class="btn text-danger p-0 border-0" title="Editar tarea" onclick="event.stopPropagation();">Editar</button>
+      <button type="button" class="btn text-danger p-0 border-0 edit-button" title="Editar tarea">Editar</button>
       <button type="button" class="btn text-danger p-0 border-0 delete-button" title="Eliminar tarea">Eliminar</button>
     </div>
   </article>
@@ -142,14 +298,34 @@ document.addEventListener('DOMContentLoaded', function () {
   const alertError = document.querySelector('#alertError');
   const modalFormulario = document.querySelector('#modalFormularioTarea');
   const modalDetalleTarea = document.querySelector('#modalDetalleTarea');
-  const modalExito = document.querySelector('#modalExito');
+  const toastExito = document.querySelector('#toastExito');
   const modalConfirmarEliminar = document.querySelector('#modalConfirmarEliminar');
   const btnConfirmarEliminar = document.querySelector('#btnConfirmarEliminar');
   const btnEliminarTareaModal = document.querySelector('#btnEliminarTareaModal');
   const btnCancelar = document.querySelector('#btnCancelar');
-  const btnEntendido = document.querySelector('#btnEntendido');
   const inputFechaFin = document.querySelector('#fechafin');
   const contenedorTareas = document.querySelector('#contenedorTareas');
+  const reloj = document.querySelector('#clock');
+
+  if (reloj) {
+    const formatoHora = new Intl.DateTimeFormat('es-CO', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+
+    const actualizarReloj = () => {
+      const ahora = new Date();
+      reloj.textContent = formatoHora.format(ahora);
+      reloj.dateTime = ahora.toISOString();
+    };
+
+    actualizarReloj();
+    window.setInterval(actualizarReloj, 1000);
+  }
+
+  inicializarReproductorRadio();
 
   // Cargar tareas o migrar las iniciales del HTML la primera vez
   taskManager.load();
@@ -169,12 +345,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   taskManager.render();
-
-  if (btnEntendido) {
-    btnEntendido.addEventListener('click', function () {
-      this.blur(); // Quita el foco del botón antes de que la modal se oculte
-    });
-  }
 
   // Fecha mínima de hoy en el formulario
   const hoy = new Date();
@@ -205,9 +375,14 @@ document.addEventListener('DOMContentLoaded', function () {
   function solicitarConfirmacionEliminar(taskId) {
     tareaIdAEliminar = taskId;
     if (modalConfirmarEliminar) {
-      const instanceConfirmar = bootstrap.Modal.getInstance(modalConfirmarEliminar) || new bootstrap.Modal(modalConfirmarEliminar);
-      instanceConfirmar.show();
+      bootstrap.Modal.getOrCreateInstance(modalConfirmarEliminar).show();
     }
+  }
+
+  if (modalConfirmarEliminar) {
+    modalConfirmarEliminar.addEventListener('hidden.bs.modal', function () {
+      tareaIdAEliminar = null; // Resetear el ID si se cierra la modal sin confirmar
+    })
   }
 
   // Botón Eliminar dentro de la Modal de Detalle
@@ -216,9 +391,15 @@ document.addEventListener('DOMContentLoaded', function () {
       const taskId = Number(modalDetalleTarea.dataset.taskId);
       if (taskId) {
         // Cerramos la modal de detalle y abrimos la de confirmación
-        const instanceDetalle = bootstrap.Modal.getInstance(modalDetalleTarea);
-        if (instanceDetalle) instanceDetalle.hide();
-        solicitarConfirmacionEliminar(taskId);
+        // const instanceDetalle = bootstrap.Modal.getInstance(modalDetalleTarea);
+        // if (instanceDetalle) instanceDetalle.hide();
+        // solicitarConfirmacionEliminar(taskId);
+
+        modalDetalleTarea.addEventListener('hidden.bs.modal', function () {
+          solicitarConfirmacionEliminar(taskId);
+        }, { once: true });
+
+        bootstrap.Modal.getOrCreateInstance(modalDetalleTarea).hide();
       }
     });
   }
@@ -236,47 +417,42 @@ document.addEventListener('DOMContentLoaded', function () {
       if (instanceConfirmar) instanceConfirmar.hide();
     });
   }
-
-  // Delegación de eventos en #contenedorTareas
+  
+  // marcar como completada
   if (contenedorTareas) {
-    contenedorTareas.addEventListener('change', function (event) {
-      if (event.target.classList.contains('form-check-input') || event.target.classList.contains('switch-tarea-estado')) {
-        const colElemento = event.target.closest('.col');
-        if (colElemento) {
-          actualizarEstadoTarea(colElemento, event.target.checked);
-
-          if (colElemento.dataset.taskId) {
-            const taskId = Number(colElemento.dataset.taskId);
-            const tareaObj = taskManager.tasks.find(t => t.id === taskId);
-            if (tareaObj) {
-              tareaObj.estado = event.target.checked ? 'Completada' : 'Pendiente';
-              taskManager.save();
-            }
-          }
+  contenedorTareas.addEventListener('click', function (event) {
+    if (event.target.classList.contains('done-button')) {
+      const parentTask = event.target.closest('.col')
+      if (parentTask && parentTask.dataset.taskId) {
+        const taskId = Number(parentTask.dataset.taskId)
+        const task = taskManager.getTaskById(taskId)
+        if (task) {
+          task.estado = event.target.checked ? 'Completada' : 'Pendiente'
+          taskManager.save()
+          taskManager.render()
         }
       }
-    });
+      return
+    }
 
-    contenedorTareas.addEventListener('click', function (event) {
-      // Clic en botón Eliminar de la tarjeta
-      if (event.target.classList.contains('delete-button')) {
-        const pTask = event.target.closest('.col');
-        if (pTask && pTask.dataset.taskId) {
-          solicitarConfirmacionEliminar(Number(pTask.dataset.taskId));
-        }
-        return;
+    // Clic en botón Eliminar de la tarjeta
+    if (event.target.classList.contains('delete-button')) {
+      const pTask = event.target.closest('.col');
+      if (pTask && pTask.dataset.taskId) {
+        solicitarConfirmacionEliminar(Number(pTask.dataset.taskId));
       }
+      return;
+    }
 
-      // Clic para abrir modal de detalles
-      const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
-      if (zonaDetalles) {
-        const colElemento = zonaDetalles.closest('.col');
-        if (colElemento) {
-          cargarDetalleModal(colElemento);
-        }
+    // Clic para abrir modal de detalles
+    const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
+    if (zonaDetalles) {
+      const colElemento = zonaDetalles.closest('.col');
+      if (colElemento) {
+        cargarDetalleModal(colElemento);
       }
-    });
-  }
+    }
+  });
 
   // Evento submit del formulario
   if (formNuevaTarea) {
@@ -309,14 +485,16 @@ document.addEventListener('DOMContentLoaded', function () {
         taskManager.save();
         taskManager.render();
         formNuevaTarea.reset();
+        document.querySelector('#tituloTarea').focus();
 
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
+        if (toastExito) {
+          bootstrap.Toast.getOrCreateInstance(toastExito, {
+            autohide: true,
+            delay: 4000
+          }).show();
         }
-
-        const instanceModalExito = new bootstrap.Modal(modalExito);
-        instanceModalExito.show();
       }
     });
   }
+}
 });
