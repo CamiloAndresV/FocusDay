@@ -34,7 +34,14 @@
 
         <!-- Toggle Modo Oscuro / Claro -->
         <div class="col-3 col-md-3 d-flex justify-content-end align-items-center">
-          <button class="btn btn-outline-secondary btn-sm border-0" id="themeToggle" title="Cambiar Tema">🔘</button>
+          <button type="button" class="focus-theme-btn" id="themeToggle" title="Cambiar a tema oscuro" aria-label="Cambiar a tema oscuro" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+              <circle cx="12" cy="12" r="4.25" />
+              <circle class="focus-theme-btn__target" cx="12" cy="12" r="1.25" />
+              <path class="focus-theme-btn__spark" d="m18.5 2 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+            </svg>
+          </button>
         </div>
       </div>
     </div>

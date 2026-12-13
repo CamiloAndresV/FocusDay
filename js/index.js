@@ -306,6 +306,34 @@ document.addEventListener('DOMContentLoaded', function () {
   const inputFechaFin = document.querySelector('#fechafin');
   const contenedorTareas = document.querySelector('#contenedorTareas');
   const reloj = document.querySelector('#clock');
+  const botonCambiarTema = document.querySelector('#themeToggle');
+
+  function aplicarTema(tema) {
+    const temaOscuro = tema === 'dark';
+    document.documentElement.dataset.theme = temaOscuro ? 'dark' : 'light';
+
+    if (botonCambiarTema) {
+      const accion = temaOscuro ? 'claro' : 'oscuro';
+      botonCambiarTema.title = `Cambiar a tema ${accion}`;
+      botonCambiarTema.setAttribute('aria-label', `Cambiar a tema ${accion}`);
+      botonCambiarTema.setAttribute('aria-pressed', String(temaOscuro));
+    }
+  }
+
+  aplicarTema(localStorage.getItem('theme') === 'dark' ? 'dark' : 'light');
+
+  if (botonCambiarTema) {
+    botonCambiarTema.addEventListener('click', function (event) {
+      const nuevoTema = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', nuevoTema);
+      aplicarTema(nuevoTema);
+
+      // Quita el foco del puntero, pero conserva el foco del teclado.
+      if (event.detail > 0) {
+        botonCambiarTema.blur();
+      }
+    });
+  }
 
   if (reloj) {
     const formatoHora = new Intl.DateTimeFormat('es-CO', {
