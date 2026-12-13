@@ -17,7 +17,7 @@ class TaskManager {
             fecha: fecha,
             prioridad: prioridad
         }
-        this.tasks.push(task);
+        this.tasks.unshift(task);
     }
 
     deleteTask(taskId) {

@@ -223,8 +223,8 @@ function pintarTarea(data) {
     </div>
     <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
       <span class="badge bg-${bgPrioridad} text-white">${prioridadTexto}</span>
-      <button type="button" class="btn text-danger p-0 border-0 edit-button" title="Editar tarea">Editar</button>
-      <button type="button" class="btn text-danger p-0 border-0 delete-button" title="Eliminar tarea">Eliminar</button>
+      <button type="button" class="btn border-0 edit-button bte" title="Editar tarea">Editar</button>
+      <button type="button" class="btn border-0 delete-button bte" title="Eliminar tarea">Eliminar</button>
     </div>
   </article>
   `;

@@ -257,6 +257,12 @@ footer.bg-light {
   color: var(--color-espresso) !important;
 }
 
+.task-card .mt-auto .badge {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .text-truncate-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -264,6 +270,18 @@ footer.bg-light {
   line-clamp: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.bte {
+  color: var(--color-espresso);
+  padding: 2px 6px;
+  font-size: 0.875rem;
+  font-weight: bold;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, padding 0.15s ease-in-out;
+}
+
+.bte:hover {
+  background-color: var(--color-secondary-parchment);
 }
 
 .text-truncate-description {
