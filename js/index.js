@@ -42,6 +42,13 @@ function fechaParaInput(fecha) {
   return `${partes[3]}-${partes[2].padStart(2, '0')}-${partes[1].padStart(2, '0')}`;
 }
 
+function fechaLocalISO(fecha) {
+  const yyyy = fecha.getFullYear();
+  const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dd = String(fecha.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 function mostrarFecha(fecha) {
   const fechaISO = fechaParaInput(fecha);
   if (!fechaISO) {
@@ -485,6 +492,122 @@ document.addEventListener('DOMContentLoaded', function () {
   const progressBar = document.querySelector('#progressBar');
   const progressBreakdown = document.querySelector('#progressBreakdown');
   const quickNotes = document.querySelector('#quickNotes');
+  const notesSaveStatus = document.querySelector('#notesSaveStatus');
+  const botonVaciarNotas = document.querySelector('#btnClearQuickNotes');
+  const calendarGrid = document.querySelector('#calendarGrid');
+  const calendarMonthHeading = document.querySelector('#calendarMonthHeading');
+  const calendarSelectedDateHeading = document.querySelector('#calendarSelectedDateHeading');
+  const calendarTasksForDate = document.querySelector('#calendarTasksForDate');
+  const calendarNoTasksMessage = document.querySelector('#calendarNoTasksMessage');
+  const calendarPrevMonth = document.querySelector('#calendarPrevMonth');
+  const calendarNextMonth = document.querySelector('#calendarNextMonth');
+  const calendarToday = document.querySelector('#calendarToday');
+  const hoyCalendario = new Date();
+  let fechaSeleccionada = fechaLocalISO(hoyCalendario);
+  let mesVisible = new Date(hoyCalendario.getFullYear(), hoyCalendario.getMonth(), 1);
+
+  function renderizarCalendario() {
+    if (!calendarGrid || !calendarMonthHeading || !calendarSelectedDateHeading ||
+        !calendarTasksForDate || !calendarNoTasksMessage) {
+      return;
+    }
+
+    const anio = mesVisible.getFullYear();
+    const mes = mesVisible.getMonth();
+    const primerDiaSemana = (new Date(anio, mes, 1).getDay() + 6) % 7;
+    const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+    const cantidadDiasEnCuadricula = Math.ceil((primerDiaSemana + diasEnMes) / 7) * 7;
+    const formatoMes = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' });
+    const formatoFechaLarga = new Intl.DateTimeFormat('es-CO', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    const tareasPorFecha = new Map();
+
+    taskManager.tasks.forEach(function (task) {
+      const fechaISO = fechaParaInput(task.fecha);
+      if (!fechaISO) return;
+
+      if (!tareasPorFecha.has(fechaISO)) {
+        tareasPorFecha.set(fechaISO, []);
+      }
+      tareasPorFecha.get(fechaISO).push(task);
+    });
+
+    calendarMonthHeading.textContent = formatoMes.format(mesVisible);
+    calendarMonthHeading.textContent =
+      calendarMonthHeading.textContent.charAt(0).toLocaleUpperCase('es-CO') +
+      calendarMonthHeading.textContent.slice(1);
+    calendarGrid.replaceChildren();
+
+    for (let indice = 0; indice < cantidadDiasEnCuadricula; indice++) {
+      const numeroDia = indice - primerDiaSemana + 1;
+      if (numeroDia < 1 || numeroDia > diasEnMes) {
+        const espacioVacio = document.createElement('span');
+        espacioVacio.className = 'calendar-day-placeholder';
+        espacioVacio.setAttribute('aria-hidden', 'true');
+        calendarGrid.appendChild(espacioVacio);
+        continue;
+      }
+
+      const fechaDia = new Date(anio, mes, numeroDia);
+      const fechaISO = fechaLocalISO(fechaDia);
+      const tareasDelDia = tareasPorFecha.get(fechaISO) || [];
+      const tareasActivas = tareasDelDia.filter(task => normalizarEstado(task.estado) !== 'completada');
+      const botonDia = document.createElement('button');
+      botonDia.type = 'button';
+      botonDia.className = 'calendar-day';
+      botonDia.dataset.date = fechaISO;
+      botonDia.textContent = String(numeroDia);
+      botonDia.setAttribute('aria-pressed', String(fechaISO === fechaSeleccionada));
+      botonDia.setAttribute(
+        'aria-label',
+        `${formatoFechaLarga.format(fechaDia)}. ${tareasDelDia.length} tareas con vencimiento, ${tareasActivas.length} pendientes o en proceso.`
+      );
+
+      if (fechaISO === fechaLocalISO(new Date())) {
+        botonDia.classList.add('is-today');
+        botonDia.setAttribute('aria-current', 'date');
+      }
+      if (fechaISO === fechaSeleccionada) {
+        botonDia.classList.add('is-selected');
+      }
+      if (tareasActivas.length > 0) {
+        botonDia.classList.add('has-pending-tasks');
+        const indicador = document.createElement('span');
+        indicador.className = 'calendar-day-indicator';
+        indicador.setAttribute('aria-hidden', 'true');
+        botonDia.appendChild(indicador);
+      }
+
+      calendarGrid.appendChild(botonDia);
+    }
+
+    const fechaSeleccionadaLocal = new Date(`${fechaSeleccionada}T00:00:00`);
+    const tareasSeleccionadas = tareasPorFecha.get(fechaSeleccionada) || [];
+    calendarSelectedDateHeading.textContent =
+      `Tareas para el ${formatoFechaLarga.format(fechaSeleccionadaLocal)}`;
+    calendarTasksForDate.replaceChildren();
+    calendarNoTasksMessage.classList.toggle('d-none', tareasSeleccionadas.length > 0);
+
+    tareasSeleccionadas.forEach(function (task) {
+      const elemento = document.createElement('li');
+      elemento.className = 'calendar-task-item';
+
+      const titulo = document.createElement('span');
+      titulo.className = 'calendar-task-title';
+      titulo.textContent = task.titulo;
+
+      const estado = document.createElement('span');
+      estado.className = 'calendar-task-status';
+      estado.textContent = task.estado || 'Pendiente';
+
+      elemento.append(titulo, estado);
+      calendarTasksForDate.appendChild(elemento);
+    });
+  }
 
   function renderizarTareas() {
     const textoBusqueda = inputBusqueda.value.trim().toLocaleLowerCase('es-CO');
@@ -503,6 +626,7 @@ document.addEventListener('DOMContentLoaded', function () {
       mensajeSinTareas.classList.toggle('d-none', tareasFiltradas.length > 0);
     }
     actualizarProgreso();
+    renderizarCalendario();
   }
 
   function actualizarProgreso() {
@@ -648,18 +772,87 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   if (quickNotes) {
-    quickNotes.value = localStorage.getItem('quickNotes') || '';
+    try {
+      quickNotes.value = localStorage.getItem('quickNotes') || '';
+    } catch (error) {
+      console.error('No se pudieron cargar las notas rápidas:', error);
+      if (notesSaveStatus) {
+        notesSaveStatus.textContent = 'No se pudieron cargar las notas guardadas.';
+      }
+    }
+
+    function guardarNotasRapidas() {
+      try {
+        localStorage.setItem('quickNotes', quickNotes.value);
+        if (notesSaveStatus) {
+          notesSaveStatus.textContent = 'Guardado automáticamente en este navegador.';
+        }
+      } catch (error) {
+        console.error('No se pudieron guardar las notas rápidas:', error);
+        if (notesSaveStatus) {
+          notesSaveStatus.textContent = 'No se pudieron guardar las notas en este navegador.';
+        }
+      }
+    }
+
     quickNotes.addEventListener('input', function () {
-      localStorage.setItem('quickNotes', quickNotes.value);
+      if (notesSaveStatus) {
+        notesSaveStatus.textContent = 'Guardando...';
+      }
+      guardarNotasRapidas();
+    });
+
+    if (botonVaciarNotas) {
+      botonVaciarNotas.addEventListener('click', function () {
+        quickNotes.value = '';
+        guardarNotasRapidas();
+        quickNotes.focus();
+      });
+    }
+  }
+
+  if (calendarGrid) {
+    calendarGrid.addEventListener('click', function (event) {
+      if (!(event.target instanceof Element)) return;
+
+      const botonDia = event.target.closest('.calendar-day');
+      if (!botonDia || !calendarGrid.contains(botonDia)) return;
+
+      fechaSeleccionada = botonDia.dataset.date;
+      renderizarCalendario();
+    });
+  }
+
+  function cambiarMesCalendario(cambio) {
+    mesVisible = new Date(mesVisible.getFullYear(), mesVisible.getMonth() + cambio, 1);
+    fechaSeleccionada = fechaLocalISO(mesVisible);
+    renderizarCalendario();
+  }
+
+  if (calendarPrevMonth) {
+    calendarPrevMonth.addEventListener('click', function () {
+      cambiarMesCalendario(-1);
+    });
+  }
+
+  if (calendarNextMonth) {
+    calendarNextMonth.addEventListener('click', function () {
+      cambiarMesCalendario(1);
+    });
+  }
+
+  if (calendarToday) {
+    calendarToday.addEventListener('click', function () {
+      const hoy = new Date();
+      fechaSeleccionada = fechaLocalISO(hoy);
+      mesVisible = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      renderizarCalendario();
     });
   }
 
   // Fecha mínima de hoy en el formulario
   const hoy = new Date();
-  const yyyy = hoy.getFullYear();
-  const mm = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dd = String(hoy.getDate()).padStart(2, '0');
-  const fechaHoyString = `${yyyy}-${mm}-${dd}`;
+  const fechaHoyString = fechaLocalISO(hoy);
 
   if (inputFechaFin) {
     inputFechaFin.setAttribute('min', fechaHoyString);

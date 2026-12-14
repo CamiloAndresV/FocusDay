@@ -43,7 +43,7 @@
 
         <!-- Logo y navegación móvil -->
         <div class="col-2 col-md-3 d-flex justify-content-end align-items-center gap-2">
-          <div class="border border-1 rounded d-none d-md-flex text-muted fw-bold overflow-hidden" style="width: 60px; height: 60px;">
+          <div class="border border-1 rounded d-none d-lg-flex text-muted fw-bold overflow-hidden" style="width: 60px; height: 60px;">
             <a class="navbar-brand" href="#inicio">
               <img src="./img/focus.jpg" alt="Logo" class="img-fluid w-100 h-100 object-fit-cover">
             </a>
@@ -274,8 +274,28 @@
 
         <section class="app-view" id="viewCalendar" aria-labelledby="calendarHeading" hidden>
           <h2 class="h4 fw-bold" id="calendarHeading">Calendario</h2>
-          <div class="card task-card p-4 mt-3">
-            <p class="mb-0">Esta sección está preparada para organizar las tareas por fecha de entrega. La vista del calendario aún está pendiente de implementar.</p>
+          <div class="calendar-layout mt-3">
+            <div class="card task-card p-3 calendar-card">
+              <div class="calendar-toolbar mb-3">
+                <button type="button" class="btn btn-outline-dark" id="calendarPrevMonth" aria-label="Mes anterior">&lsaquo;</button>
+                <h3 class="h5 fw-bold mb-0 text-center" id="calendarMonthHeading"></h3>
+                <button type="button" class="btn btn-outline-dark" id="calendarNextMonth" aria-label="Mes siguiente">&rsaquo;</button>
+                <button type="button" class="btn btn-outline-dark calendar-today-button" id="calendarToday">Hoy</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+              </div>
+              <div class="calendar-grid" id="calendarGrid" role="group" aria-label="Días del mes"></div>
+              <p class="calendar-legend small text-muted mt-3 mb-0">
+                <span class="calendar-legend-dot" aria-hidden="true"></span>
+                Día con tareas pendientes o en proceso
+              </p>
+            </div>
+            <section class="card task-card p-3 p-md-4 calendar-tasks-panel" aria-labelledby="calendarSelectedDateHeading" aria-live="polite">
+              <h3 class="h5 fw-bold mb-3" id="calendarSelectedDateHeading"></h3>
+              <ul class="calendar-task-list list-unstyled mb-0" id="calendarTasksForDate"></ul>
+              <p class="text-muted mb-0" id="calendarNoTasksMessage" role="status">No hay tareas para este día.</p>
+            </section>
           </div>
         </section>
 
@@ -295,7 +315,10 @@
           <div class="card task-card p-4 mt-3">
             <label for="quickNotes" class="form-label fw-bold">Tus notas</label>
             <textarea class="form-control" id="quickNotes" rows="8" placeholder="Escribe algo..."></textarea>
-            <p class="small text-muted mt-2 mb-0" id="notesSaveStatus" role="status">Las notas se guardan en este navegador.</p>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+              <p class="small text-muted mb-0" id="notesSaveStatus" role="status" aria-live="polite">Se guardan automáticamente en este navegador.</p>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="btnClearQuickNotes">Vaciar nota</button>
+            </div>
           </div>
         </section>
       </main>
@@ -402,6 +425,7 @@
     <div class="toast" id="toastExito" role="status" aria-atomic="true" data-bs-delay="5000">
       <div class="d-flex align-items-center">
         <div class="toast-body fw-bold">¡La tarea se creó correctamente!</div>
+        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
       </div>
     </div>
   </div>
