@@ -26,10 +26,18 @@
 
 ---
 
+## Conexión con el backend
+
+Las tareas se cargan y guardan mediante la API de FocusDay. `js/config.js` contiene la URL base del backend; para desarrollo local apunta a `http://localhost:8080`. Inicia el backend desde `focusdayapi` con `.\gradlew.bat bootRun` y sirve este frontend en `localhost` o `127.0.0.1`, en un puerto permitido por `CORS_ALLOWED_ORIGINS` en `focusdayapi/.env`.
+
+Crea tareas desde el formulario o mediante `POST /api/tasks`; el backend las persiste en PostgreSQL. Las notas rápidas y el tema siguen guardándose en el navegador, y el reproductor de radio continúa funcionando desde el frontend.
+
+El versículo diario también se carga desde el backend. Al desplegar, actualiza la URL en `js/config.js` con la dirección pública de la API y configura ese origen en CORS en el backend.
+
 ## 🛠️ Tecnologías Utilizadas
 
 - **Frontend:** HTML5, CSS3, JavaScript (ES6+), Bootstrap 5.
-- **Backend (Próximamente):** Java, Spring Boot, API REST, Base de Datos SQL.
+- **Backend:** Java 21, Spring Boot, API REST y PostgreSQL.
 - **Control de Versiones & Herramientas:** Git, GitHub, Figma, Trello.
 
 ---
@@ -44,7 +52,8 @@ FocusDay/
 │   │── focus.jpg
 ├── └── focusb.png
 ├── js/
-│   │── index.js
+│   ├── config.js
+│   ├── index.js
 │   └── taskManager.js
 ├── index.html
 └── README.md

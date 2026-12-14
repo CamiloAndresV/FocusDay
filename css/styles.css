@@ -3,6 +3,7 @@
   --color-warm-taupe: #b5a695;
   --color-parchment: #e8ddc9;
   --color-ivory-paper: #f5f0e6;
+  --color-surface: #f5f0e6;
   --color-aged-wood: #75604c;
   --color-antique-olive: #8a795e;
   --color-vintage-gold: #a47c55;
@@ -13,11 +14,26 @@
   --color-secondary-parchment: #d6c6ad;
 }
 
+:root[data-theme="dark"] {
+  --color-leather-brown: #24211d;
+  --color-warm-taupe: #62594d;
+  --color-parchment: #302b25;
+  --color-surface: #1b1916;
+  --color-aged-wood: #c2b39e;
+  --color-antique-olive: #a8997a;
+  --color-vintage-gold: #a98750;
+  --color-espresso: #f1e8d8;
+  --color-olive-green: #4d623a;
+  --color-aged-wine: #865650;
+  --color-antique-gold: #c7a058;
+  --color-secondary-parchment: #463c30;
+}
+
 
 
 /* Base */
 body {
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   color: var(--color-espresso);
   color-scheme: light;
   font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -53,6 +69,62 @@ footer.bg-light {
   color: var(--color-ivory-paper);
 }
 
+.focus-theme-btn {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-antique-gold);
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--color-antique-gold);
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, transform 0.15s ease-in-out;
+}
+
+.focus-theme-btn:hover {
+  background-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+.focus-theme-btn:active {
+  transform: scale(0.94);
+}
+
+.focus-theme-btn:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.focus-theme-btn svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.focus-theme-btn__target,
+.focus-theme-btn__spark {
+  fill: currentColor;
+  stroke: none;
+}
+
+.app-menu-toggle {
+  border: 1px solid var(--color-antique-gold);
+  color: var(--color-ivory-paper);
+}
+
+.app-menu-toggle:hover,
+.app-menu-toggle:focus {
+  background-color: var(--color-antique-gold);
+  border-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
 header {
   border-bottom: 3px solid var(--color-antique-gold);
 }
@@ -62,12 +134,85 @@ header .border-bottom {
 }
 
 header h1,
+header h1.h3,
 .digital-clock {
   color: var(--color-antique-gold);
 }
 
 header .text-muted {
   color: var(--color-secondary-parchment) !important;
+}
+
+/* Versículo del día en encabezado y modal */
+.verse-header {
+  max-width: 42rem;
+}
+
+.verse-header-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.verse-header-ref {
+  color: var(--color-antique-gold);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.verse-header-link,
+.verse-header-btn {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  border: 1px solid var(--color-antique-gold);
+  border-radius: 999px;
+  color: var(--color-ivory-paper);
+  background-color: transparent;
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+.verse-header-link:hover,
+.verse-header-link:focus,
+.verse-header-btn:hover,
+.verse-header-btn:focus {
+  background-color: var(--color-antique-gold);
+  border-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+.verse-modal-image-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--color-parchment);
+  border: 2px solid var(--color-antique-gold);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  box-shadow: 0 0.5rem 1.25rem rgb(55 48 42 / 14%);
+}
+
+.verse-modal-image {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.verse-modal-quote .blockquote {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  color: var(--color-espresso);
+}
+
+.verse-modal-quote .blockquote-footer {
+  color: var(--color-aged-wood);
+  font-weight: 600;
 }
 
 aside {
@@ -163,14 +308,14 @@ footer.bg-light {
 /* Campos e controles */
 .form-control,
 .form-select {
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   border-color: var(--color-warm-taupe);
   color: var(--color-espresso);
 }
 
 .form-control:focus,
 .form-select:focus {
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   border-color: var(--color-vintage-gold);
   color: var(--color-espresso);
   box-shadow: 0 0 0 0.2rem rgb(195 168 117 / 28%);
@@ -198,7 +343,7 @@ footer.bg-light {
 /* Tarjetas de tareas */
 .task-card {
   min-height: 210px;
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   border-color: var(--color-vintage-gold) !important;
   border-top: 4px solid var(--color-antique-gold) !important;
   border-radius: 0.65rem;
@@ -208,7 +353,7 @@ footer.bg-light {
 }
 
 .task-card:hover {
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   box-shadow: 0 0.7rem 1rem rgb(55 48 42 / 12%);
   transform: translateY(-5px);
 }
@@ -231,6 +376,11 @@ footer.bg-light {
 .modal #detalleEstado.bg-danger {
   background-color: var(--color-leather-brown) !important;
   color: var(--color-ivory-paper) !important;
+}
+
+.task-card .badge-estado.bg-warning {
+  background-color: var(--color-antique-gold) !important;
+  color: var(--color-espresso) !important;
 }
 
 .task-card .mt-auto .badge.bg-danger,
@@ -257,6 +407,12 @@ footer.bg-light {
   color: var(--color-espresso) !important;
 }
 
+.task-card .mt-auto .badge {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .text-truncate-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -264,6 +420,18 @@ footer.bg-light {
   line-clamp: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.bte {
+  color: var(--color-espresso);
+  padding: 2px 6px;
+  font-size: 0.875rem;
+  font-weight: bold;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, padding 0.15s ease-in-out;
+}
+
+.bte:hover {
+  background-color: var(--color-secondary-parchment);
 }
 
 .text-truncate-description {
@@ -283,7 +451,7 @@ footer.bg-light {
 
 /* Modales y alertas */
 .modal-content {
-  background-color: var(--color-ivory-paper);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-antique-gold);
   border-radius: 0.75rem;
   box-shadow: 0 1rem 2rem rgb(55 48 42 / 18%);
@@ -329,6 +497,94 @@ footer.bg-light {
 .modal hr {
   color: var(--color-vintage-gold);
   opacity: 0.55;
+}
+
+:root[data-theme="dark"] body {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] header .text-muted {
+  color: var(--color-aged-wood) !important;
+}
+
+:root[data-theme="dark"] header h1 {
+  color: var(--color-antique-gold);
+}
+
+:root[data-theme="dark"] .task-card h2,
+:root[data-theme="dark"] .widget-reproductor .radio-track-title {
+  color: var(--color-espresso);
+}
+
+:root[data-theme="dark"] .btn-dark:hover,
+:root[data-theme="dark"] .btn-dark:focus {
+  color: var(--color-leather-brown);
+}
+
+:root[data-theme="dark"] .btn-outline-dark {
+  border-color: var(--color-antique-gold);
+  color: var(--color-antique-gold);
+}
+
+:root[data-theme="dark"] .app-menu-toggle {
+  color: var(--color-ivory-paper);
+}
+
+:root[data-theme="dark"] .btn-outline-dark:hover,
+:root[data-theme="dark"] .btn-outline-dark:focus {
+  background-color: var(--color-antique-gold);
+  border-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+:root[data-theme="dark"] .btn-outline-secondary:hover,
+:root[data-theme="dark"] .btn-outline-secondary:focus {
+  background-color: var(--color-secondary-parchment);
+  border-color: var(--color-secondary-parchment);
+  color: var(--color-espresso);
+}
+
+:root[data-theme="dark"] .task-card .badge.bg-primary,
+:root[data-theme="dark"] .modal .badge.bg-primary {
+  background-color: #69563f !important;
+}
+
+:root[data-theme="dark"] .task-card .badge-estado.bg-warning {
+  background-color: #806024 !important;
+  color: var(--color-ivory-paper) !important;
+}
+
+:root[data-theme="dark"] .task-card .mt-auto .badge.bg-warning,
+:root[data-theme="dark"] .modal #detallePrioridad.bg-warning {
+  color: #2b241a !important;
+}
+
+:root[data-theme="dark"] .toast {
+  color: #bccf9f;
+}
+
+:root[data-theme="dark"] .modal .alert-danger {
+  background-color: #382724;
+  border-color: #a86e68;
+  color: #f0b4a9;
+}
+
+:root[data-theme="dark"] .modal-header .btn-close {
+  filter: invert(1);
+}
+
+:root[data-theme="dark"] .app-navigation .btn-close {
+  filter: invert(1);
+}
+
+:root[data-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #d99186;
+  --bs-btn-border-color: #d99186;
+  --bs-btn-hover-bg: var(--color-aged-wine);
+  --bs-btn-hover-border-color: var(--color-aged-wine);
+  --bs-btn-hover-color: var(--color-ivory-paper);
+  --bs-btn-active-bg: var(--color-aged-wine);
+  --bs-btn-active-border-color: var(--color-aged-wine);
 }
 
 /* Accesibilidad y movimiento */
@@ -386,4 +642,287 @@ footer.bg-light {
 
 #radioAudio {
   display: none;
+}
+
+/* Navegación por secciones y vistas */
+.app-layout {
+  min-width: 0;
+}
+
+.app-navigation {
+  --bs-offcanvas-width: 20rem;
+  background-color: var(--color-parchment);
+  color: var(--color-espresso);
+}
+
+.app-navigation .offcanvas-body {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.app-nav-link[aria-current="page"] {
+  background-color: var(--color-leather-brown);
+  border-color: var(--color-antique-gold);
+  color: var(--color-ivory-paper);
+}
+
+.app-nav-link[aria-current="page"]:hover,
+.app-nav-link[aria-current="page"]:focus {
+  background-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.app-view[hidden] {
+  display: none !important;
+}
+
+.app-main .digital-clock {
+  white-space: nowrap;
+}
+
+.app-main .progress {
+  height: 1.25rem;
+  background-color: var(--color-secondary-parchment);
+}
+
+.app-main .progress-bar {
+  background-color: var(--color-olive-green);
+  color: var(--color-ivory-paper);
+  font-weight: 700;
+}
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.6fr);
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.calendar-card,
+.calendar-tasks-panel {
+  min-width: 0;
+}
+
+.calendar-toolbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.calendar-weekdays {
+  margin-bottom: 0.4rem;
+  color: var(--color-aged-wood);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.calendar-day,
+.calendar-day-placeholder {
+  aspect-ratio: 1;
+  min-width: 0;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0.25rem;
+  border: 1px solid var(--color-warm-taupe);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  color: var(--color-espresso);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
+}
+
+.calendar-day:hover {
+  border-color: var(--color-vintage-gold);
+  background-color: var(--color-parchment);
+}
+
+.calendar-day.is-today {
+  border: 2px solid var(--color-antique-gold);
+  font-weight: 700;
+}
+
+.calendar-day.is-selected,
+.calendar-day.is-selected:hover {
+  border-color: var(--color-olive-green);
+  background-color: var(--color-olive-green);
+  color: var(--color-ivory-paper);
+}
+
+.calendar-day-indicator,
+.calendar-legend-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background-color: var(--color-aged-wine);
+}
+
+.calendar-day-indicator {
+  position: absolute;
+  bottom: 0.3rem;
+}
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.calendar-task-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar-task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-warm-taupe);
+  border-radius: 0.5rem;
+  background-color: var(--color-parchment);
+}
+
+.calendar-task-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.calendar-task-status {
+  flex-shrink: 0;
+  color: var(--color-aged-wood);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 767.98px) {
+  .calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 0.25rem;
+  }
+
+  .calendar-day {
+    font-size: 0.9rem;
+  }
+
+  .calendar-today-button {
+    grid-column: 4 / 4;
+  }
+}
+
+@media (min-width: 992px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    height: 100vh;
+    min-height: 0 !important;
+  }
+
+  body > .container-fluid {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-navigation {
+    align-self: stretch;
+    height: 100%;
+    overflow: hidden;
+    border-left: 1px solid var(--color-vintage-gold) !important;
+    border-right: 0 !important;
+  }
+
+  .app-navigation .offcanvas-body {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .app-navigation .offcanvas-body::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-navigation .widget-reproductor {
+    flex-shrink: 0;
+    margin-top: auto !important;
+  }
+
+  .app-main {
+    height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .app-navigation {
+    border-right: 0 !important;
+    border-left: 1px solid var(--color-vintage-gold) !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  header .container-fluid {
+    padding-right: 0.75rem !important;
+    padding-left: 0.75rem !important;
+  }
+
+  header .col-6 p,
+  header .verse-header-text {
+    font-size: 0.72rem;
+  }
+
+  .verse-header-link,
+  .verse-header-btn {
+    padding: 0.12rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .app-main .digital-clock {
+    font-size: 1.1rem;
+  }
 }
