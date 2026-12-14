@@ -275,6 +275,7 @@ function inicializarVersiculoDelDia() {
     ? `${apiBaseUrl.replace(/\/+$/, '')}/api/verse-of-the-day`
     : '';
   let downloadUrlActual = '';
+  let extensionDescarga = 'jpg';
 
   function mostrarEstadoModal(mensaje) {
     if (!modalEstado) return;
@@ -310,31 +311,92 @@ function inicializarVersiculoDelDia() {
       modalImg.alt = `Imagen del versículo del día: ${referencia || 'FocusDay'}`;
     }
 
-    downloadUrlActual = data.downloadUrl || data.imageUrl || '';
-    if (btnDescargar) {
-      btnDescargar.disabled = !downloadUrlActual;
+    const urlImagen = data.downloadUrl || data.imageUrl || '';
+    if (downloadUrlActual.startsWith('blob:')) {
+      URL.revokeObjectURL(downloadUrlActual);
     }
+    downloadUrlActual = '';
+    if (btnDescargar) btnDescargar.disabled = true;
 
-    mostrarEstadoModal(downloadUrlActual ? '' : 'La imagen diaria estará disponible al conectar el backend.');
+    if (urlImagen) {
+      prepararImagenDescargable(urlImagen);
+    } else {
+      mostrarEstadoModal('La imagen diaria no está disponible.');
+    }
+  }
+
+  async function prepararImagenDescargable(urlImagen) {
+    mostrarEstadoModal('Preparando la imagen para descargar...');
+
+    try {
+      const response = await fetch(urlImagen);
+      if (!response.ok) {
+        throw new Error(`Error HTTP ${response.status}`);
+      }
+
+      const imagen = await response.blob();
+      const extensionesPorTipo = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif'
+      };
+      const extension = extensionesPorTipo[imagen.type.toLowerCase()];
+      if (!imagen.size || !extension) {
+        throw new Error('El servidor no devolvió un archivo de imagen válido.');
+      }
+
+      downloadUrlActual = URL.createObjectURL(imagen);
+      extensionDescarga = extension;
+      if (btnDescargar) btnDescargar.disabled = false;
+      mostrarEstadoModal('');
+    } catch (error) {
+      console.error('No se pudo preparar la descarga de la imagen:', error);
+      if (btnDescargar) btnDescargar.disabled = true;
+      mostrarEstadoModal('No se pudo preparar la imagen para descargar.');
+    }
+  }
+
+  function mostrarErrorVersiculo(mensaje) {
+    const textoError = 'No se pudo cargar el versículo del día.';
+    const urlLectura = 'https://www.bible.com/es/verse-of-the-day';
+
+    versiculoTexto.textContent = textoError;
+    versiculoReferencia.textContent = '';
+    versiculoEnlace.href = urlLectura;
+    if (modalTexto) modalTexto.textContent = textoError;
+    if (modalReferencia) modalReferencia.textContent = '';
+    if (modalBadge) modalBadge.textContent = '';
+    if (modalLeer) modalLeer.href = urlLectura;
+    if (downloadUrlActual.startsWith('blob:')) {
+      URL.revokeObjectURL(downloadUrlActual);
+    }
+    downloadUrlActual = '';
+    if (btnDescargar) btnDescargar.disabled = true;
+    mostrarEstadoModal(mensaje);
   }
 
   if (btnDescargar) {
     btnDescargar.disabled = true;
     btnDescargar.addEventListener('click', function () {
-      if (!downloadUrlActual) return;
+      if (!downloadUrlActual || btnDescargar.disabled) return;
 
+      btnDescargar.disabled = true;
       const enlace = document.createElement('a');
       enlace.href = downloadUrlActual;
-      enlace.download = 'versiculo-del-dia';
-      enlace.rel = 'noopener noreferrer';
+      enlace.download = `versiculo-del-dia.${extensionDescarga}`;
       document.body.appendChild(enlace);
       enlace.click();
       enlace.remove();
+      window.setTimeout(() => {
+        btnDescargar.disabled = !downloadUrlActual;
+      }, 1000);
+      mostrarEstadoModal('La descarga de la imagen comenzó.');
     });
   }
 
   if (!VERSICULO_API_URL) {
-    mostrarEstadoModal('No se ha configurado la URL del backend.');
+    mostrarErrorVersiculo('No se ha configurado la URL del backend.');
     return;
   }
 
@@ -346,7 +408,7 @@ function inicializarVersiculoDelDia() {
     .then(renderizarVersiculo)
     .catch((error) => {
       console.warn('No se pudo obtener el versículo del día desde el backend:', error);
-      mostrarEstadoModal('No se pudo cargar el versículo desde el backend.');
+      mostrarErrorVersiculo('No se pudo cargar el versículo desde el backend.');
     });
 }
 // #endregion

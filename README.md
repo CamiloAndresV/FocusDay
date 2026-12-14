@@ -52,7 +52,8 @@ FocusDay/
 │   │── focus.jpg
 ├── └── focusb.png
 ├── js/
-│   │── index.js
+│   ├── config.js
+│   ├── index.js
 │   └── taskManager.js
 ├── index.html
 └── README.md
