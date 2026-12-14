@@ -113,6 +113,18 @@ footer.bg-light {
   stroke: none;
 }
 
+.app-menu-toggle {
+  border: 1px solid var(--color-antique-gold);
+  color: var(--color-ivory-paper);
+}
+
+.app-menu-toggle:hover,
+.app-menu-toggle:focus {
+  background-color: var(--color-antique-gold);
+  border-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
 header {
   border-bottom: 3px solid var(--color-antique-gold);
 }
@@ -129,6 +141,78 @@ header h1.h3,
 
 header .text-muted {
   color: var(--color-secondary-parchment) !important;
+}
+
+/* Versículo del día en encabezado y modal */
+.verse-header {
+  max-width: 42rem;
+}
+
+.verse-header-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.verse-header-ref {
+  color: var(--color-antique-gold);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.verse-header-link,
+.verse-header-btn {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  border: 1px solid var(--color-antique-gold);
+  border-radius: 999px;
+  color: var(--color-ivory-paper);
+  background-color: transparent;
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+.verse-header-link:hover,
+.verse-header-link:focus,
+.verse-header-btn:hover,
+.verse-header-btn:focus {
+  background-color: var(--color-antique-gold);
+  border-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+.verse-modal-image-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--color-parchment);
+  border: 2px solid var(--color-antique-gold);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  box-shadow: 0 0.5rem 1.25rem rgb(55 48 42 / 14%);
+}
+
+.verse-modal-image {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.verse-modal-quote .blockquote {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  color: var(--color-espresso);
+}
+
+.verse-modal-quote .blockquote-footer {
+  color: var(--color-aged-wood);
+  font-weight: 600;
 }
 
 aside {
@@ -442,6 +526,10 @@ footer.bg-light {
   color: var(--color-antique-gold);
 }
 
+:root[data-theme="dark"] .app-menu-toggle {
+  color: var(--color-ivory-paper);
+}
+
 :root[data-theme="dark"] .btn-outline-dark:hover,
 :root[data-theme="dark"] .btn-outline-dark:focus {
   background-color: var(--color-antique-gold);
@@ -482,6 +570,10 @@ footer.bg-light {
 }
 
 :root[data-theme="dark"] .modal-header .btn-close {
+  filter: invert(1);
+}
+
+:root[data-theme="dark"] .app-navigation .btn-close {
   filter: invert(1);
 }
 
@@ -550,4 +642,147 @@ footer.bg-light {
 
 #radioAudio {
   display: none;
+}
+
+/* Navegación por secciones y vistas */
+.app-layout {
+  min-width: 0;
+}
+
+.app-navigation {
+  --bs-offcanvas-width: 20rem;
+  background-color: var(--color-parchment);
+  color: var(--color-espresso);
+}
+
+.app-navigation .offcanvas-body {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.app-nav-link[aria-current="page"] {
+  background-color: var(--color-leather-brown);
+  border-color: var(--color-antique-gold);
+  color: var(--color-ivory-paper);
+}
+
+.app-nav-link[aria-current="page"]:hover,
+.app-nav-link[aria-current="page"]:focus {
+  background-color: var(--color-antique-gold);
+  color: var(--color-leather-brown);
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.app-view[hidden] {
+  display: none !important;
+}
+
+.app-main .digital-clock {
+  white-space: nowrap;
+}
+
+.app-main .progress {
+  height: 1.25rem;
+  background-color: var(--color-secondary-parchment);
+}
+
+.app-main .progress-bar {
+  background-color: var(--color-olive-green);
+  color: var(--color-ivory-paper);
+  font-weight: 700;
+}
+
+@media (min-width: 992px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    height: 100vh;
+    min-height: 0 !important;
+  }
+
+  body > .container-fluid {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-navigation {
+    align-self: stretch;
+    height: 100%;
+    overflow: hidden;
+    border-left: 1px solid var(--color-vintage-gold) !important;
+    border-right: 0 !important;
+  }
+
+  .app-navigation .offcanvas-body {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .app-navigation .offcanvas-body::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-navigation .widget-reproductor {
+    flex-shrink: 0;
+    margin-top: auto !important;
+  }
+
+  .app-main {
+    height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .app-navigation {
+    border-right: 0 !important;
+    border-left: 1px solid var(--color-vintage-gold) !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  header .container-fluid {
+    padding-right: 0.75rem !important;
+    padding-left: 0.75rem !important;
+  }
+
+  header .col-6 p,
+  header .verse-header-text {
+    font-size: 0.72rem;
+  }
+
+  .verse-header-link,
+  .verse-header-btn {
+    padding: 0.12rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .app-main .digital-clock {
+    font-size: 1.1rem;
+  }
 }

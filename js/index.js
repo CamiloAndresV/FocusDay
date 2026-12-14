@@ -1,31 +1,92 @@
 const taskManager = new TaskManager();
 let tareaIdAEliminar = null; // Almacena temporalmente el ID de la tarea pendiente por confirmar
+let tareaIdEnEdicion = null;
 
 // Ocultar alerta de error y resetear formulario al cerrar o cancelar modal
 function limpiarModal() {
   const alertError = document.querySelector('#alertError');
   const formNuevaTarea = document.querySelector('#formNuevaTarea');
+  const tituloModal = document.querySelector('#modalFormularioTareaLabel');
+  const botonGuardar = document.querySelector('#btnGuardarTarea');
   if (alertError) alertError.classList.add('d-none');
   if (formNuevaTarea) formNuevaTarea.reset();
+  if (tituloModal) tituloModal.textContent = 'Nueva Tarea';
+  if (botonGuardar) botonGuardar.textContent = 'Guardar Tarea';
+  tareaIdEnEdicion = null;
+}
+
+function normalizarValor(valor) {
+  return String(valor || '').trim().toLocaleLowerCase('es-CO').replace(/[\s_]+/g, '-');
+}
+
+function normalizarEstado(estado) {
+  const estadoNormalizado = normalizarValor(estado);
+  const equivalencias = {
+    pending: 'pendiente',
+    'in-progress': 'en-proceso',
+    done: 'completada'
+  };
+  return equivalencias[estadoNormalizado] || estadoNormalizado;
+}
+
+function fechaParaInput(fecha) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    return fecha;
+  }
+
+  const partes = String(fecha || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!partes) {
+    return '';
+  }
+
+  return `${partes[3]}-${partes[2].padStart(2, '0')}-${partes[1].padStart(2, '0')}`;
+}
+
+function mostrarFecha(fecha) {
+  const fechaISO = fechaParaInput(fecha);
+  if (!fechaISO) {
+    return fecha || '';
+  }
+
+  const fechaLocal = new Date(`${fechaISO}T00:00:00`);
+  return new Intl.DateTimeFormat('es-CO').format(fechaLocal);
+}
+
+function escaparHTML(valor) {
+  return String(valor).replace(/[&<>"']/g, function (caracter) {
+    const caracteresHTML = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+    return caracteresHTML[caracter];
+  });
 }
 
 // Función para validar las entradas
-function validFormFieldInput(data) {
-  const { titulo, estado, descripcion, fecha, prioridad } = data;
+function validFormFieldInput(data, fechaOriginal = '') {
+  const { titulo, estado, fecha, prioridad } = data;
   if (
     !titulo || titulo.trim() === '' ||
     !estado || estado.trim() === '' ||
-    !descripcion || descripcion.trim() === '' ||
     !fecha || fecha.trim() === '' ||
     !prioridad || prioridad.trim() === ''
   ) {
     return false;
   }
 
-  const fechaSeleccionada = new Date(`${fecha}T00:00:00`);
+  const fechaISO = fechaParaInput(fecha);
+  if (!fechaISO) {
+    return false;
+  }
+
+  const fechaSeleccionada = new Date(`${fechaISO}T00:00:00`);
   const inicioHoy = new Date();
   inicioHoy.setHours(0, 0, 0, 0);
-  if (fechaSeleccionada < inicioHoy) {
+  const fechaOriginalISO = fechaParaInput(fechaOriginal);
+  if (fechaSeleccionada < inicioHoy && fechaISO !== fechaOriginalISO) {
     return false;
   }
   return true;
@@ -187,20 +248,124 @@ function inicializarReproductorRadio() {
 }
 // #endregion
 
+// #region versiculo-del-dia
+function inicializarVersiculoDelDia() {
+  const versiculoTexto = document.querySelector('#versiculoTexto');
+  const versiculoReferencia = document.querySelector('#versiculoReferencia');
+  const versiculoEnlace = document.querySelector('#versiculoEnlace');
+  const modalImg = document.querySelector('#modalVersiculoImg');
+  const modalTexto = document.querySelector('#modalVersiculoTexto');
+  const modalReferencia = document.querySelector('#modalVersiculoReferencia');
+  const modalBadge = document.querySelector('#modalVersiculoBadge');
+  const modalLeer = document.querySelector('#modalVersiculoLeer');
+  const modalEstado = document.querySelector('#modalVersiculoEstado');
+  const btnDescargar = document.querySelector('#btnDescargarVersiculoImg');
+
+  if (!versiculoTexto || !versiculoReferencia || !versiculoEnlace) return;
+
+  // Configura aquí el endpoint de Spring Boot cuando esté listo (ej. '/api/verse-of-the-day').
+  const VERSICULO_API_URL = '';
+  let downloadUrlActual = '';
+
+  function mostrarEstadoModal(mensaje) {
+    if (!modalEstado) return;
+    modalEstado.textContent = mensaje || '';
+    modalEstado.classList.toggle('d-none', !mensaje);
+  }
+
+  function renderizarVersiculo(data) {
+    if (!data) return;
+
+    const referencia = data.reference || '';
+    const version = data.version ? ` · ${data.version}` : '';
+    const texto = data.text ? `"${String(data.text).replace(/^"+|"+$/g, '')}"` : '';
+    const urlLectura = data.readMoreUrl || 'https://www.bible.com/es/verse-of-the-day';
+
+    if (texto) {
+      versiculoTexto.textContent = texto;
+      versiculoTexto.title = referencia ? `${texto} (${referencia})` : texto;
+      if (modalTexto) modalTexto.textContent = texto;
+    }
+
+    if (referencia) {
+      versiculoReferencia.textContent = referencia;
+      if (modalReferencia) modalReferencia.textContent = `${referencia}${version}`;
+      if (modalBadge) modalBadge.textContent = `${referencia}${version}`;
+    }
+
+    versiculoEnlace.href = urlLectura;
+    if (modalLeer) modalLeer.href = urlLectura;
+
+    if (modalImg && data.imageUrl) {
+      modalImg.src = data.imageUrl;
+      modalImg.alt = `Imagen del versículo del día: ${referencia || 'FocusDay'}`;
+    }
+
+    downloadUrlActual = data.downloadUrl || data.imageUrl || '';
+    if (btnDescargar) {
+      btnDescargar.disabled = !downloadUrlActual;
+    }
+
+    mostrarEstadoModal(downloadUrlActual ? '' : 'La imagen diaria estará disponible al conectar el backend.');
+  }
+
+  if (btnDescargar) {
+    btnDescargar.disabled = true;
+    btnDescargar.addEventListener('click', function () {
+      if (!downloadUrlActual) return;
+
+      const enlace = document.createElement('a');
+      enlace.href = downloadUrlActual;
+      enlace.download = 'versiculo-del-dia';
+      enlace.rel = 'noopener noreferrer';
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+    });
+  }
+
+  if (!VERSICULO_API_URL) {
+    mostrarEstadoModal('Espacio listo para conectar con el backend.');
+    return;
+  }
+
+  fetch(VERSICULO_API_URL, { cache: 'no-cache' })
+    .then((response) => {
+      if (!response.ok) throw new Error(`Error HTTP ${response.status}`);
+      return response.json();
+    })
+    .then(renderizarVersiculo)
+    .catch((error) => {
+      console.warn('No se pudo obtener el versículo del día desde el backend:', error);
+      mostrarEstadoModal('No se pudo cargar el versículo desde el backend.');
+    });
+}
+// #endregion
+
 function pintarTarea(data) {
   const { id, titulo, estado, descripcion, fecha, prioridad } = data;
   const contenedorTareas = document.querySelector('#contenedorTareas');
   if (!contenedorTareas) return;
 
-  const estadoLower = estado.toLowerCase();
-  const prioridadLower = prioridad.toLowerCase();
+  const estadoLower = normalizarEstado(estado);
+  const prioridadLower = normalizarValor(prioridad);
   const esCompletada = estadoLower === 'completada';
 
-  const bgEstado = esCompletada ? 'success' : (estadoLower === 'en-proceso' || estadoLower === 'en proceso') ? 'primary' : 'danger';
+  const bgEstado = esCompletada ? 'success' : estadoLower === 'en-proceso' ? 'primary' : 'danger';
   const bgPrioridad = prioridadLower === 'alta' ? 'danger' : prioridadLower === 'media' ? 'warning' : 'success';
 
-  const estadoTexto = estado.charAt(0).toUpperCase() + estado.slice(1);
-  const prioridadTexto = prioridad.charAt(0).toUpperCase() + prioridad.slice(1);
+  const etiquetasEstado = {
+    pendiente: 'Pendiente',
+    'en-proceso': 'En proceso',
+    completada: 'Completada'
+  };
+  const estadoTexto = etiquetasEstado[estadoLower] || estado;
+  const prioridadTexto = prioridadLower.charAt(0).toUpperCase() + prioridadLower.slice(1);
+  const tituloSeguro = escaparHTML(titulo);
+  const estadoSeguro = escaparHTML(estadoTexto);
+  const prioridadSegura = escaparHTML(prioridadTexto);
+  const descripcionSegura = escaparHTML(descripcion || '');
+  const fechaSegura = escaparHTML(mostrarFecha(fecha));
 
   const tarea = document.createElement('div');
   tarea.className = 'col';
@@ -210,19 +375,19 @@ function pintarTarea(data) {
   tarea.innerHTML = `
   <article class="card h-100 p-3 border-2 border-dark task-card">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <span class="badge bg-${bgEstado} text-white border badge-estado" title="Clic para cambiar estado">${estadoTexto}</span>
+      <span class="badge bg-${bgEstado} text-white border badge-estado" title="Clic para cambiar estado">${estadoSeguro}</span>
       <div class="form-check form-switch">
         <input class="form-check-input switch-tarea-estado done-button" type="checkbox" role="switch" ${esCompletada ? 'checked' : ''} title="Marcar como completada">
       </div>
     </div>
 
     <div data-bs-toggle="modal" data-bs-target="#modalDetalleTarea">
-      <h2 class="h6 fw-bold text-truncate-title" title="${titulo}">${titulo}</h2>
-      <p class="card-text small text-muted text-truncate-description">${descripcion}</p>
-      <span class="small text-muted">${fecha}</span>
+      <h2 class="h6 fw-bold text-truncate-title" title="${tituloSeguro}">${tituloSeguro}</h2>
+      <p class="card-text small text-muted text-truncate-description">${descripcionSegura}</p>
+      <span class="small text-muted">${fechaSegura}</span>
     </div>
     <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-      <span class="badge bg-${bgPrioridad} text-white">${prioridadTexto}</span>
+      <span class="badge bg-${bgPrioridad} text-white">${prioridadSegura}</span>
       <button type="button" class="btn border-0 edit-button bte" title="Editar tarea">Editar</button>
       <button type="button" class="btn border-0 delete-button bte" title="Eliminar tarea">Eliminar</button>
     </div>
@@ -307,6 +472,83 @@ document.addEventListener('DOMContentLoaded', function () {
   const contenedorTareas = document.querySelector('#contenedorTareas');
   const reloj = document.querySelector('#clock');
   const botonCambiarTema = document.querySelector('#themeToggle');
+  const inputBusqueda = document.querySelector('#inputBusqueda');
+  const formBusquedaTareas = document.querySelector('#formBusquedaTareas');
+  const filterStatus = document.querySelector('#filterStatus');
+  const filterPriority = document.querySelector('#filterPriority');
+  const mensajeSinTareas = document.querySelector('#mensajeSinTareas');
+  const botonLimpiarFiltros = document.querySelector('#btnTodasTareas');
+  const appNavigation = document.querySelector('#appNavigation');
+  const botonesNavegacion = document.querySelectorAll('.app-nav-link');
+  const vistas = document.querySelectorAll('.app-view');
+  const progressSummary = document.querySelector('#progressSummary');
+  const progressBar = document.querySelector('#progressBar');
+  const progressBreakdown = document.querySelector('#progressBreakdown');
+  const quickNotes = document.querySelector('#quickNotes');
+
+  function renderizarTareas() {
+    const textoBusqueda = inputBusqueda.value.trim().toLocaleLowerCase('es-CO');
+    const estadoSeleccionado = normalizarEstado(filterStatus.value);
+    const prioridadSeleccionada = normalizarValor(filterPriority.value);
+
+    const tareasFiltradas = taskManager.tasks.filter(function (task) {
+      const coincideNombre = task.titulo.toLocaleLowerCase('es-CO').includes(textoBusqueda);
+      const coincideEstado = !estadoSeleccionado || normalizarEstado(task.estado) === estadoSeleccionado;
+      const coincidePrioridad = !prioridadSeleccionada || normalizarValor(task.prioridad) === prioridadSeleccionada;
+      return coincideNombre && coincideEstado && coincidePrioridad;
+    });
+
+    taskManager.render(tareasFiltradas);
+    if (mensajeSinTareas) {
+      mensajeSinTareas.classList.toggle('d-none', tareasFiltradas.length > 0);
+    }
+    actualizarProgreso();
+  }
+
+  function actualizarProgreso() {
+    if (!progressSummary || !progressBar || !progressBreakdown) return;
+
+    const total = taskManager.tasks.length;
+    const completadas = taskManager.tasks.filter(task => normalizarEstado(task.estado) === 'completada').length;
+    const enProceso = taskManager.tasks.filter(task => normalizarEstado(task.estado) === 'en-proceso').length;
+    const pendientes = total - completadas - enProceso;
+    const porcentaje = total === 0 ? 0 : Math.round((completadas / total) * 100);
+
+    progressSummary.textContent = `${completadas} de ${total} tareas completadas`;
+    progressBar.style.width = `${porcentaje}%`;
+    progressBar.textContent = `${porcentaje}%`;
+    progressBar.parentElement.setAttribute('aria-valuenow', String(porcentaje));
+    progressBreakdown.textContent = `Pendientes: ${pendientes} · En proceso: ${enProceso} · Completadas: ${completadas}`;
+  }
+
+  function cambiarVista(nombreVista) {
+    const idVistaActiva = `view${nombreVista.charAt(0).toUpperCase()}${nombreVista.slice(1)}`;
+
+    vistas.forEach(function (vista) {
+      vista.hidden = vista.id !== idVistaActiva;
+    });
+
+    botonesNavegacion.forEach(function (boton) {
+      if (boton.dataset.view === nombreVista) {
+        boton.setAttribute('aria-current', 'page');
+      } else {
+        boton.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function prepararEdicion(task) {
+    tareaIdEnEdicion = task.id;
+    document.querySelector('#tituloTarea').value = task.titulo;
+    document.querySelector('#estadoTarea').value = normalizarEstado(task.estado);
+    document.querySelector('#descripcion').value = task.descripcion || '';
+    document.querySelector('#fechafin').value = fechaParaInput(task.fecha);
+    document.querySelector('#prioridad').value = normalizarValor(task.prioridad);
+    document.querySelector('#modalFormularioTareaLabel').textContent = 'Editar tarea';
+    document.querySelector('#btnGuardarTarea').textContent = 'Guardar cambios';
+    alertError.classList.add('d-none');
+    bootstrap.Modal.getOrCreateInstance(modalFormulario).show();
+  }
 
   function aplicarTema(tema) {
     const temaOscuro = tema === 'dark';
@@ -354,6 +596,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   inicializarReproductorRadio();
+  inicializarVersiculoDelDia();
 
   // Cargar tareas o migrar las iniciales del HTML la primera vez
   taskManager.load();
@@ -372,7 +615,44 @@ document.addEventListener('DOMContentLoaded', function () {
     taskManager.save();
   }
 
-  taskManager.render();
+  renderizarTareas();
+
+  if (formBusquedaTareas) {
+    formBusquedaTareas.addEventListener('submit', function (event) {
+      event.preventDefault();
+      renderizarTareas();
+    });
+  }
+
+  if (inputBusqueda) inputBusqueda.addEventListener('input', renderizarTareas);
+  if (filterStatus) filterStatus.addEventListener('change', renderizarTareas);
+  if (filterPriority) filterPriority.addEventListener('change', renderizarTareas);
+
+  if (botonLimpiarFiltros) {
+    botonLimpiarFiltros.addEventListener('click', function () {
+      inputBusqueda.value = '';
+      filterStatus.value = '';
+      filterPriority.value = '';
+      renderizarTareas();
+      inputBusqueda.focus();
+    });
+  }
+
+  botonesNavegacion.forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      cambiarVista(boton.dataset.view);
+      if (window.matchMedia('(max-width: 991.98px)').matches && appNavigation) {
+        bootstrap.Offcanvas.getOrCreateInstance(appNavigation).hide();
+      }
+    });
+  });
+
+  if (quickNotes) {
+    quickNotes.value = localStorage.getItem('quickNotes') || '';
+    quickNotes.addEventListener('input', function () {
+      localStorage.setItem('quickNotes', quickNotes.value);
+    });
+  }
 
   // Fecha mínima de hoy en el formulario
   const hoy = new Date();
@@ -438,7 +718,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (tareaIdAEliminar !== null) {
         taskManager.deleteTask(tareaIdAEliminar);
         taskManager.save();
-        taskManager.render();
+        renderizarTareas();
         tareaIdAEliminar = null;
       }
       const instanceConfirmar = bootstrap.Modal.getInstance(modalConfirmarEliminar);
@@ -448,39 +728,53 @@ document.addEventListener('DOMContentLoaded', function () {
   
   // marcar como completada
   if (contenedorTareas) {
-  contenedorTareas.addEventListener('click', function (event) {
-    if (event.target.classList.contains('done-button')) {
-      const parentTask = event.target.closest('.col')
-      if (parentTask && parentTask.dataset.taskId) {
-        const taskId = Number(parentTask.dataset.taskId)
-        const task = taskManager.getTaskById(taskId)
+    contenedorTareas.addEventListener('click', function (event) {
+      if (!(event.target instanceof Element)) return;
+
+      const botonEditar = event.target.closest('.edit-button');
+      if (botonEditar) {
+        const tareaElemento = botonEditar.closest('.col');
+        const taskId = tareaElemento ? Number(tareaElemento.dataset.taskId) : 0;
+        const task = taskManager.getTaskById(taskId);
         if (task) {
-          task.estado = event.target.checked ? 'Completada' : 'Pendiente'
-          taskManager.save()
-          taskManager.render()
+          prepararEdicion(task);
+        }
+        return;
+      }
+
+      if (event.target.matches('.done-button')) {
+        const tareaElemento = event.target.closest('.col');
+        const taskId = tareaElemento ? Number(tareaElemento.dataset.taskId) : 0;
+        if (taskId) {
+          const task = taskManager.getTaskById(taskId);
+          if (task) {
+            taskManager.updateTask(taskId, {
+              estado: event.target.checked ? 'completada' : 'pendiente'
+            });
+            taskManager.save();
+            renderizarTareas();
+          }
+        }
+        return;
+      }
+
+      if (event.target.closest('.delete-button')) {
+        const tareaElemento = event.target.closest('.col');
+        if (tareaElemento && tareaElemento.dataset.taskId) {
+          solicitarConfirmacionEliminar(Number(tareaElemento.dataset.taskId));
+        }
+        return;
+      }
+
+      const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
+      if (zonaDetalles) {
+        const colElemento = zonaDetalles.closest('.col');
+        if (colElemento) {
+          cargarDetalleModal(colElemento);
         }
       }
-      return
-    }
-
-    // Clic en botón Eliminar de la tarjeta
-    if (event.target.classList.contains('delete-button')) {
-      const pTask = event.target.closest('.col');
-      if (pTask && pTask.dataset.taskId) {
-        solicitarConfirmacionEliminar(Number(pTask.dataset.taskId));
-      }
-      return;
-    }
-
-    // Clic para abrir modal de detalles
-    const zonaDetalles = event.target.closest('[data-bs-target="#modalDetalleTarea"]');
-    if (zonaDetalles) {
-      const colElemento = zonaDetalles.closest('.col');
-      if (colElemento) {
-        cargarDetalleModal(colElemento);
-      }
-    }
-  });
+    });
+  }
 
   // Evento submit del formulario
   if (formNuevaTarea) {
@@ -488,34 +782,64 @@ document.addEventListener('DOMContentLoaded', function () {
       event.preventDefault();
 
       const dataFormulario = {
-        titulo: document.querySelector('#tituloTarea').value,
-        estado: document.querySelector('#estadoTarea').value,
-        descripcion: document.querySelector('#descripcion').value,
+        titulo: document.querySelector('#tituloTarea').value.trim(),
+        estado: normalizarEstado(document.querySelector('#estadoTarea').value),
+        descripcion: document.querySelector('#descripcion').value.trim(),
         fecha: document.querySelector('#fechafin').value,
-        prioridad: document.querySelector('#prioridad').value
+        prioridad: normalizarValor(document.querySelector('#prioridad').value)
       };
 
-      const esValido = validFormFieldInput(dataFormulario);
+      const tareaOriginal = tareaIdEnEdicion !== null
+        ? taskManager.getTaskById(tareaIdEnEdicion)
+        : null;
+      const esValido = validFormFieldInput(dataFormulario, tareaOriginal ? tareaOriginal.fecha : '');
 
       if (!esValido) {
         if (alertError) alertError.classList.remove('d-none');
       } else {
         if (alertError) alertError.classList.add('d-none');
 
-        taskManager.addTask(
-          dataFormulario.titulo,
-          dataFormulario.estado,
-          dataFormulario.descripcion,
-          dataFormulario.fecha,
-          dataFormulario.prioridad
-        );
+        const estabaEditando = tareaIdEnEdicion !== null;
+        if (estabaEditando) {
+          const actualizada = taskManager.updateTask(tareaIdEnEdicion, {
+            titulo: dataFormulario.titulo,
+            estado: dataFormulario.estado,
+            descripcion: dataFormulario.descripcion,
+            fecha: dataFormulario.fecha,
+            prioridad: dataFormulario.prioridad
+          });
+          if (!actualizada) {
+            alertError.textContent = 'No se encontró la tarea que intentas editar. Cierra el formulario e inténtalo de nuevo.';
+            alertError.classList.remove('d-none');
+            return;
+          }
+        } else {
+          taskManager.addTask(
+            dataFormulario.titulo,
+            dataFormulario.estado,
+            dataFormulario.descripcion,
+            dataFormulario.fecha,
+            dataFormulario.prioridad
+          );
+        }
 
         taskManager.save();
-        taskManager.render();
-        formNuevaTarea.reset();
-        document.querySelector('#tituloTarea').focus();
+        renderizarTareas();
+
+        if (estabaEditando) {
+          bootstrap.Modal.getOrCreateInstance(modalFormulario).hide();
+        } else {
+          formNuevaTarea.reset();
+          document.querySelector('#tituloTarea').focus();
+        }
 
         if (toastExito) {
+          const mensajeToast = toastExito.querySelector('.toast-body');
+          if (mensajeToast) {
+            mensajeToast.textContent = estabaEditando
+              ? '¡La tarea se actualizó correctamente!'
+              : '¡La tarea se creó correctamente!';
+          }
           bootstrap.Toast.getOrCreateInstance(toastExito, {
             autohide: true,
             delay: 4000
@@ -524,5 +848,4 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-}
 });
