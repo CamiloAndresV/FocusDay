@@ -1,85 +1,112 @@
 class TaskManager {
-    constructor(currentId = 0) {
+    constructor() {
         this.tasks = [];
-        this.currentId = currentId;
     }
 
-    // metodo para agregar una tarea
-    addTask(titulo, estado = "Pendiente", descripcion, fecha, prioridad = "media") {
-        this.currentId++;
-        
-        const task = {
-            id: this.currentId,
-            fechaCreacion: new Date().toLocaleString('es-CO'),
-            titulo: titulo,
-            estado: estado || "Pendiente",
-            descripcion: descripcion,
-            fecha: fecha,
-            prioridad: prioridad
+    async request(path, options = {}) {
+        const apiBaseUrl = window.FOCUSDAY_API_BASE_URL;
+        if (!apiBaseUrl) {
+            throw new Error('No está configurada la URL del backend.');
         }
-        this.tasks.unshift(task);
-    }
 
-    deleteTask(taskId) {
-        const newTasks = []
+        const response = await fetch(`${apiBaseUrl.replace(/\/+$/, '')}${path}`, {
+            ...options,
+            headers: {
+                Accept: 'application/json',
+                ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                ...options.headers
+            }
+        });
+        const responseText = await response.text();
+        let responseBody = null;
 
-        for (let task of this.tasks) {
-            if (task.id !== taskId) {
-                newTasks.push(task)
+        if (responseText) {
+            try {
+                responseBody = JSON.parse(responseText);
+            } catch (error) {
+                if (response.ok) {
+                    throw new Error('El backend devolvió una respuesta no válida.');
+                }
+                responseBody = { message: responseText };
             }
         }
-        this.tasks = newTasks
+
+        if (!response.ok) {
+            const fieldErrors = responseBody?.fieldErrors
+                ? Object.values(responseBody.fieldErrors).join(' ')
+                : '';
+            const message = [responseBody?.message, fieldErrors].filter(Boolean).join(' ');
+            throw new Error(message || `El backend respondió con el estado ${response.status}.`);
+        }
+
+        return responseBody;
+    }
+
+    async load() {
+        const tasks = await this.request('/api/tasks');
+        if (!Array.isArray(tasks)) {
+            throw new Error('El backend devolvió una lista de tareas no válida.');
+        }
+        this.tasks = tasks;
+    }
+
+    async addTask(task) {
+        const createdTask = await this.request('/api/tasks', {
+            method: 'POST',
+            body: JSON.stringify(task)
+        });
+        this.tasks.unshift(createdTask);
+        return createdTask;
+    }
+
+    async deleteTask(taskId) {
+        const task = this.getTaskById(taskId);
+        if (!task) {
+            return false;
+        }
+
+        await this.request(`/api/tasks/${encodeURIComponent(taskId)}`, {
+            method: 'DELETE'
+        });
+        this.tasks = this.tasks.filter(existingTask => String(existingTask.id) !== String(taskId));
+        return true;
     }
 
     getTaskById(taskId) {
-        let foundTask
-        for (let task of this.tasks) {
-            if (task.id === taskId) {
-                foundTask = task
-                break
-            }
-        }
-        return foundTask
+        return this.tasks.find(task => String(task.id) === String(taskId));
     }
 
-    updateTask(taskId, changes) {
-        const task = this.getTaskById(taskId)
+    async updateTask(taskId, changes) {
+        const task = this.getTaskById(taskId);
         if (!task) {
-            return false
+            return false;
         }
 
-        Object.assign(task, changes)
-        return true
-    }
-
-    save() {
-        const tasksJson = JSON.stringify(this.tasks)
-        localStorage.setItem("tasks", tasksJson)
-        const currentId = String(this.currentId)
-        localStorage.setItem("currentId", currentId)
-    }
-
-    load() {
-        const savedTasks = localStorage.getItem("tasks")
-        const savedId = localStorage.getItem("currentId")
-
-        if (savedTasks) {
-            this.tasks = JSON.parse(savedTasks)
-        }
-        if (savedId) {
-            this.currentId = Number(savedId)
-        }
+        const updatedTask = await this.request(`/api/tasks/${encodeURIComponent(taskId)}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                titulo: changes.titulo ?? task.titulo,
+                estado: changes.estado ?? task.estado,
+                descripcion: changes.descripcion ?? task.descripcion ?? '',
+                fecha: changes.fecha ?? task.fecha,
+                prioridad: changes.prioridad ?? task.prioridad
+            })
+        });
+        this.tasks = this.tasks.map(existingTask =>
+            String(existingTask.id) === String(taskId) ? updatedTask : existingTask
+        );
+        return true;
     }
 
     render(tasks = this.tasks) {
-        const contenedorTareas = document.querySelector('#contenedorTareas')
+        const contenedorTareas = document.querySelector('#contenedorTareas');
 
         if (!contenedorTareas) {
-            return
+            return;
         }
-        contenedorTareas.innerHTML = ''
-        for(let task of tasks) {
-            pintarTarea(task)
+        contenedorTareas.innerHTML = '';
+        for (const task of tasks) {
+            pintarTarea(task);
         }
     }
 }

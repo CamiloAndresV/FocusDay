@@ -270,8 +270,10 @@ function inicializarVersiculoDelDia() {
 
   if (!versiculoTexto || !versiculoReferencia || !versiculoEnlace) return;
 
-  // Configura aquí el endpoint de Spring Boot cuando esté listo (ej. '/api/verse-of-the-day').
-  const VERSICULO_API_URL = '';
+  const apiBaseUrl = window.FOCUSDAY_API_BASE_URL;
+  const VERSICULO_API_URL = apiBaseUrl
+    ? `${apiBaseUrl.replace(/\/+$/, '')}/api/verse-of-the-day`
+    : '';
   let downloadUrlActual = '';
 
   function mostrarEstadoModal(mensaje) {
@@ -332,7 +334,7 @@ function inicializarVersiculoDelDia() {
   }
 
   if (!VERSICULO_API_URL) {
-    mostrarEstadoModal('Espacio listo para conectar con el backend.');
+    mostrarEstadoModal('No se ha configurado la URL del backend.');
     return;
   }
 
@@ -468,6 +470,7 @@ function cargarDetalleModal(colElemento) {
 document.addEventListener('DOMContentLoaded', function () {
   const formNuevaTarea = document.querySelector('#formNuevaTarea');
   const alertError = document.querySelector('#alertError');
+  const mensajeValidacionTarea = alertError ? alertError.textContent : '';
   const modalFormulario = document.querySelector('#modalFormularioTarea');
   const modalDetalleTarea = document.querySelector('#modalDetalleTarea');
   const toastExito = document.querySelector('#toastExito');
@@ -484,6 +487,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const filterStatus = document.querySelector('#filterStatus');
   const filterPriority = document.querySelector('#filterPriority');
   const mensajeSinTareas = document.querySelector('#mensajeSinTareas');
+  const estadoApiTareas = document.querySelector('#estadoApiTareas');
   const botonLimpiarFiltros = document.querySelector('#btnTodasTareas');
   const appNavigation = document.querySelector('#appNavigation');
   const botonesNavegacion = document.querySelectorAll('.app-nav-link');
@@ -505,6 +509,14 @@ document.addEventListener('DOMContentLoaded', function () {
   const hoyCalendario = new Date();
   let fechaSeleccionada = fechaLocalISO(hoyCalendario);
   let mesVisible = new Date(hoyCalendario.getFullYear(), hoyCalendario.getMonth(), 1);
+
+  function mostrarEstadoApiTareas(mensaje, esError = false) {
+    if (!estadoApiTareas) return;
+    estadoApiTareas.textContent = mensaje;
+    estadoApiTareas.classList.toggle('d-none', !mensaje);
+    estadoApiTareas.classList.toggle('text-danger', esError);
+    estadoApiTareas.classList.toggle('text-muted', !esError);
+  }
 
   function renderizarCalendario() {
     if (!calendarGrid || !calendarMonthHeading || !calendarSelectedDateHeading ||
@@ -722,24 +734,19 @@ document.addEventListener('DOMContentLoaded', function () {
   inicializarReproductorRadio();
   inicializarVersiculoDelDia();
 
-  // Cargar tareas o migrar las iniciales del HTML la primera vez
-  taskManager.load();
-
-  if (!localStorage.getItem('tasks') && contenedorTareas) {
-    const tarjetasIniciales = contenedorTareas.querySelectorAll('.col');
-    tarjetasIniciales.forEach(col => {
-      const titulo = col.querySelector('h2')?.textContent.trim() || '';
-      const estado = col.querySelector('.badge-estado-click, .badge-estado')?.textContent.trim() || 'Pendiente';
-      const descripcion = col.querySelector('p.card-text')?.textContent.trim() || '';
-      const fecha = col.querySelector('span.small.text-muted')?.textContent.trim() || '';
-      const prioridad = col.querySelectorAll('.badge')[1]?.textContent.trim() || 'Media';
-
-      taskManager.addTask(titulo, estado, descripcion, fecha, prioridad);
+  mostrarEstadoApiTareas('Cargando tareas...');
+  taskManager.load()
+    .then(function () {
+      mostrarEstadoApiTareas('');
+      renderizarTareas();
+    })
+    .catch(function (error) {
+      console.error('No se pudieron cargar las tareas desde el backend:', error);
+      mostrarEstadoApiTareas(`No se pudieron cargar las tareas: ${error.message}`, true);
+      if (mensajeSinTareas) mensajeSinTareas.classList.add('d-none');
+      renderizarCalendario();
+      actualizarProgreso();
     });
-    taskManager.save();
-  }
-
-  renderizarTareas();
 
   if (formBusquedaTareas) {
     formBusquedaTareas.addEventListener('submit', function (event) {
@@ -907,15 +914,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Botón Confirmar dentro de la Modal de Confirmación
   if (btnConfirmarEliminar) {
-    btnConfirmarEliminar.addEventListener('click', function () {
+    btnConfirmarEliminar.addEventListener('click', async function () {
       if (tareaIdAEliminar !== null) {
-        taskManager.deleteTask(tareaIdAEliminar);
-        taskManager.save();
-        renderizarTareas();
-        tareaIdAEliminar = null;
+        btnConfirmarEliminar.disabled = true;
+        try {
+          await taskManager.deleteTask(tareaIdAEliminar);
+          renderizarTareas();
+          mostrarEstadoApiTareas('');
+          tareaIdAEliminar = null;
+          bootstrap.Modal.getOrCreateInstance(modalConfirmarEliminar).hide();
+        } catch (error) {
+          console.error('No se pudo eliminar la tarea:', error);
+          mostrarEstadoApiTareas(`No se pudo eliminar la tarea: ${error.message}`, true);
+        } finally {
+          btnConfirmarEliminar.disabled = false;
+        }
       }
-      const instanceConfirmar = bootstrap.Modal.getInstance(modalConfirmarEliminar);
-      if (instanceConfirmar) instanceConfirmar.hide();
     });
   }
   
@@ -941,11 +955,24 @@ document.addEventListener('DOMContentLoaded', function () {
         if (taskId) {
           const task = taskManager.getTaskById(taskId);
           if (task) {
+            const checkbox = event.target;
+            const estadoAnterior = task.estado;
+            checkbox.disabled = true;
             taskManager.updateTask(taskId, {
-              estado: event.target.checked ? 'completada' : 'pendiente'
-            });
-            taskManager.save();
-            renderizarTareas();
+              estado: checkbox.checked ? 'completada' : 'pendiente'
+            })
+              .then(function () {
+                mostrarEstadoApiTareas('');
+                renderizarTareas();
+              })
+              .catch(function (error) {
+                console.error('No se pudo actualizar el estado de la tarea:', error);
+                checkbox.checked = normalizarEstado(estadoAnterior) === 'completada';
+                mostrarEstadoApiTareas(`No se pudo actualizar la tarea: ${error.message}`, true);
+              })
+              .finally(function () {
+                checkbox.disabled = false;
+              });
           }
         }
         return;
@@ -971,7 +998,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Evento submit del formulario
   if (formNuevaTarea) {
-    formNuevaTarea.addEventListener('submit', function (event) {
+    formNuevaTarea.addEventListener('submit', async function (event) {
       event.preventDefault();
 
       const dataFormulario = {
@@ -988,35 +1015,29 @@ document.addEventListener('DOMContentLoaded', function () {
       const esValido = validFormFieldInput(dataFormulario, tareaOriginal ? tareaOriginal.fecha : '');
 
       if (!esValido) {
-        if (alertError) alertError.classList.remove('d-none');
-      } else {
-        if (alertError) alertError.classList.add('d-none');
+        if (alertError) {
+          alertError.textContent = mensajeValidacionTarea;
+          alertError.classList.remove('d-none');
+        }
+        return;
+      }
 
-        const estabaEditando = tareaIdEnEdicion !== null;
+      if (alertError) alertError.classList.add('d-none');
+      const estabaEditando = tareaIdEnEdicion !== null;
+      const botonGuardar = document.querySelector('#btnGuardarTarea');
+      if (botonGuardar) botonGuardar.disabled = true;
+
+      try {
         if (estabaEditando) {
-          const actualizada = taskManager.updateTask(tareaIdEnEdicion, {
-            titulo: dataFormulario.titulo,
-            estado: dataFormulario.estado,
-            descripcion: dataFormulario.descripcion,
-            fecha: dataFormulario.fecha,
-            prioridad: dataFormulario.prioridad
-          });
+          const actualizada = await taskManager.updateTask(tareaIdEnEdicion, dataFormulario);
           if (!actualizada) {
-            alertError.textContent = 'No se encontró la tarea que intentas editar. Cierra el formulario e inténtalo de nuevo.';
-            alertError.classList.remove('d-none');
-            return;
+            throw new Error('No se encontró la tarea que intentas editar.');
           }
         } else {
-          taskManager.addTask(
-            dataFormulario.titulo,
-            dataFormulario.estado,
-            dataFormulario.descripcion,
-            dataFormulario.fecha,
-            dataFormulario.prioridad
-          );
+          await taskManager.addTask(dataFormulario);
         }
 
-        taskManager.save();
+        mostrarEstadoApiTareas('');
         renderizarTareas();
 
         if (estabaEditando) {
@@ -1038,6 +1059,14 @@ document.addEventListener('DOMContentLoaded', function () {
             delay: 4000
           }).show();
         }
+      } catch (error) {
+        console.error('No se pudo guardar la tarea:', error);
+        if (alertError) {
+          alertError.textContent = `No se pudo guardar la tarea: ${error.message}`;
+          alertError.classList.remove('d-none');
+        }
+      } finally {
+        if (botonGuardar) botonGuardar.disabled = false;
       }
     });
   }
